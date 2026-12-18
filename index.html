@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Rosco de Clase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#150c36; --bg2:#090518;
+  --ok:#27d17c; --ok2:#0fa968;
+  --fail:#ff9226; --fail2:#f26a0c;
+  --pass:#8b7bff;
+  --ink:#f5f2ff; --mute:#a9a2cf;
+  --glass:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Fredoka',system-ui,'Segoe UI',sans-serif;color:var(--ink);
+  background:
+    radial-gradient(ellipse 60% 70% at 22% -10%, rgba(255,77,141,.30), transparent 60%),
+    radial-gradient(ellipse 60% 70% at 78% -10%, rgba(47,214,255,.26), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 110%, rgba(124,107,255,.28), transparent 60%),
+    linear-gradient(var(--bg1),var(--bg2));
+  background-attachment:fixed;overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+body::before{ /* polvo de estrellas */
+  content:"";position:fixed;inset:-50%;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.4px);
+  background-size:46px 46px;animation:drift 60s linear infinite;
+}
+@keyframes drift{to{transform:translate(46px,92px)}}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.35;cursor:not-allowed}
+
+/* ---------- LOGO ---------- */
+.logo{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:.45em}
+.logo .ring{width:1.1em;height:1.1em;border-radius:50%;border:.22em solid transparent;
+  background:conic-gradient(#ff4d8d,#ff9a5a,#27d17c,#2fd6ff,#7c6bff,#ff4d8d) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- SETUP ---------- */
+#setup{overflow:auto;padding:3vh 3vw 4vh;align-items:center;gap:2.4vh}
+#setup .logo{font-size:clamp(28px,5vh,56px)}
+#setup .sub{color:var(--mute);font-size:clamp(14px,2vh,20px);margin-top:-1.4vh}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:2vw;width:min(1300px,100%)}
+@media(max-width:800px){.cards{grid-template-columns:1fr}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:26px;padding:22px;
+  backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+  border-top:4px solid var(--c1)}
+.card h2{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--c1);margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.row label{color:var(--mute);font-size:14px}
+input[type=text],input[type=number]{font-family:inherit;font-size:20px;font-weight:600;color:var(--ink);
+  background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:10px 14px;outline:none}
+input:focus{border-color:var(--c1,#fff)}
+input.name{flex:1;min-width:160px}
+input.num{width:76px;text-align:center}
+.abc{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+.abc button{aspect-ratio:1;border-radius:30%;font-size:clamp(16px,2.2vw,26px);font-weight:700;
+  background:rgba(0,0,0,.25);border:2px solid var(--line);color:var(--mute);transition:.15s}
+.abc button:hover{transform:translateY(-2px)}
+.abc button.on{background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;border-color:transparent;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--c1) 45%,transparent)}
+.count{font-size:22px;font-weight:700;margin-left:auto}
+.count.bad{color:var(--fail)} .count.good{color:var(--ok)}
+.chip{font-size:14px;font-weight:500;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line)}
+.chip:hover{background:rgba(255,255,255,.18)}
+.opts{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center;color:var(--mute)}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.opts input{width:20px;height:20px;accent-color:#8b7bff}
+.go{font-size:clamp(20px,3vh,30px);font-weight:700;padding:16px 46px;border-radius:999px;color:#fff;
+  background:linear-gradient(120deg,#ff4d8d,#8b7bff 55%,#2fd6ff);box-shadow:0 14px 40px rgba(139,123,255,.5);transition:.2s}
+.go:not(:disabled):hover{transform:scale(1.05)}
+.keys{color:var(--mute);font-size:14px;text-align:center;line-height:1.9}
+kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:1px 8px;color:var(--ink);font-weight:600}
+
+/* ---------- GAME ---------- */
+#game{padding:1.2vh 1.5vw 1.4vh}
+.stage{flex:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:0}
+.vs{font-weight:700;font-size:3.2vh;color:var(--mute);opacity:.6;writing-mode:vertical-rl;letter-spacing:.4em}
+.team{--S:min(43vw,58vh);display:flex;flex-direction:column;align-items:center;gap:1.4vh;
+  transition:opacity .5s,transform .5s,filter .5s}
+.team:not(.active){opacity:.5;transform:scale(.92);filter:saturate(.7)}
+.team.active{opacity:1}
+.thead{display:flex;align-items:center;gap:1vw;height:6vh}
+.tname{font-size:4vh;font-weight:700;padding:.2vh 2.2vh;border-radius:999px;
+  background:linear-gradient(120deg,var(--c1),var(--c2));box-shadow:0 8px 26px color-mix(in srgb,var(--c1) 45%,transparent);
+  max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn{font-size:1.9vh;font-weight:700;letter-spacing:.2em;padding:.5vh 1.2vh;border-radius:8px;background:#fff;color:#1a1040;
+  opacity:0;transform:translateX(-10px);transition:.3s}
+.team.active .turn{opacity:1;transform:none;animation:blink 1.4s ease-in-out infinite}
+.team.done .turn{display:none}
+@keyframes blink{50%{opacity:.55}}
+
+.rosco{position:relative;width:var(--S);height:var(--S);--T:calc(var(--S)*.118);--R:calc(var(--S)*.5 - var(--T)*.62)}
+.rosco::before{content:"";position:absolute;inset:calc(var(--T)*.62);border-radius:50%;
+  border:2px dashed color-mix(in srgb,var(--c1) 40%,transparent);opacity:.5}
+.tile{position:absolute;left:50%;top:50%;width:var(--T);height:var(--T);
+  transform:translate(-50%,-50%) rotate(calc(var(--i)*var(--step))) translateY(calc(var(--R)*-1)) rotate(calc(var(--i)*var(--step)*-1));
+  z-index:1}
+.tile.cur{z-index:3}
+.face{width:100%;height:100%;border-radius:32%;display:grid;place-items:center;
+  font-size:calc(var(--T)*.58);font-weight:700;line-height:1;
+  background:linear-gradient(150deg,#2b1f63,#17103d);
+  border:calc(var(--T)*.05) solid color-mix(in srgb,var(--c1) 70%,#fff 0%);
+  box-shadow:0 calc(var(--T)*.08) calc(var(--T)*.2) rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.12);
+  transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .3s,border-color .3s;cursor:pointer}
+.tile.ok .face{background:linear-gradient(150deg,var(--ok),var(--ok2));border-color:#b6ffd9;
+  box-shadow:0 0 calc(var(--T)*.45) rgba(39,209,124,.65), inset 0 2px 0 rgba(255,255,255,.35)}
+.tile.fail .face{background:linear-gradient(150deg,var(--fail),var(--fail2));border-color:#ffe0b8;
+  box-shadow:0 0 calc(var(--T)*.45) rgba(255,146,38,.6), inset 0 2px 0 rgba(255,255,255,.35)}
+.team.active .tile.cur .face{background:#fff;color:#1a1040;border-color:var(--c1);transform:scale(1.32);
+  animation:glow 1.1s ease-in-out infinite}
+.team:not(.active) .tile.cur .face{border-color:#fff;border-style:dashed}
+@keyframes glow{0%,100%{box-shadow:0 0 calc(var(--T)*.3) #fff,0 0 calc(var(--T)*.7) var(--c1)}
+  50%{box-shadow:0 0 calc(var(--T)*.5) #fff,0 0 calc(var(--T)*1.3) var(--c1)}}
+.tile.pop .face{animation:pop .55s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{0%{transform:scale(.4) rotate(-25deg)}60%{transform:scale(1.45) rotate(6deg)}100%{transform:scale(1)}}
+
+.center{position:absolute;left:50%;top:50%;width:calc(var(--S)*.6);height:calc(var(--S)*.6);transform:translate(-50%,-50%)}
+.center svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.center circle{fill:none;stroke-width:3.2}
+.center .trk{stroke:rgba(255,255,255,.1)}
+.center .prg{stroke:var(--c1);stroke-linecap:round;stroke-dasharray:295.31;transition:stroke-dashoffset .2s linear;
+  filter:drop-shadow(0 0 3px var(--c1))}
+.team.low .prg{stroke:var(--fail);animation:blink .5s infinite}
+.avatar{position:absolute;inset:7%;border-radius:50%;overflow:hidden;cursor:pointer;
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--c1) 75%,#fff),var(--c2) 70%,#17103d 130%);
+  display:grid;place-items:center;box-shadow:inset 0 0 calc(var(--S)*.06) rgba(0,0,0,.45),0 10px 40px rgba(0,0,0,.5)}
+.avatar video,.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avatar .ini{font-size:calc(var(--S)*.24);font-weight:700;color:rgba(255,255,255,.92);text-shadow:0 6px 20px rgba(0,0,0,.35)}
+.avatar .camhint{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,5,30,.6);
+  font-size:calc(var(--S)*.035);font-weight:600;opacity:0;transition:.2s;text-align:center;z-index:2}
+.avatar:hover .camhint{opacity:1}
+
+.stats{display:flex;align-items:center;gap:1.4vw;height:9.5vh}
+.play{width:7.5vh;height:7.5vh;border-radius:50%;font-size:3.2vh;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 8px 24px color-mix(in srgb,var(--c1) 50%,transparent);transition:.15s}
+.play:not(:disabled):hover{transform:scale(1.1)}
+.team.active.paused .play{animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:scale(1.14);box-shadow:0 0 0 1.2vh color-mix(in srgb,var(--c1) 25%,transparent)}}
+.pill{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:2.2vh;padding:.5vh 2vh;text-align:center;min-width:17vh}
+.pill small{display:block;font-size:1.5vh;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.pill b{font-size:5.4vh;line-height:1.05;font-variant-numeric:tabular-nums;font-weight:700}
+.team.low .time b{color:var(--fail)}
+.score b{background:linear-gradient(120deg,#fff,var(--c1));-webkit-background-clip:text;background-clip:text;color:transparent}
+.score b.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.35)}}
+.score b{display:inline-block}
+.mini{font-size:2vh;color:var(--mute);line-height:1.5;font-weight:600}
+.mini .g{color:var(--ok)} .mini .o{color:var(--fail)}
+
+.controls{display:flex;align-items:center;justify-content:center;gap:1.2vw;height:10.5vh;flex-wrap:nowrap}
+.act{height:8vh;padding:0 3.2vh;border-radius:2.4vh;font-size:3vh;font-weight:700;color:#fff;display:flex;align-items:center;gap:1vh;
+  box-shadow:0 .9vh 0 rgba(0,0,0,.35),0 1.4vh 3vh rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
+.act:not(:disabled):active{transform:translateY(.6vh);box-shadow:0 .3vh 0 rgba(0,0,0,.35)}
+.act kbd{font-size:1.7vh;background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.3)}
+.act.ok{background:linear-gradient(160deg,var(--ok),var(--ok2))}
+.act.fail{background:linear-gradient(160deg,var(--fail),var(--fail2))}
+.act.pass{background:linear-gradient(160deg,#a99bff,#6a57f5)}
+.tool{width:6vh;height:6vh;border-radius:1.8vh;font-size:2.6vh;background:rgba(255,255,255,.09);border:1px solid var(--line);display:grid;place-items:center}
+.tool:hover{background:rgba(255,255,255,.2)}
+.sep{width:1px;height:5vh;background:var(--line);margin:0 .6vw}
+
+/* ---------- OVERLAYS ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,4,24,.78);backdrop-filter:blur(8px);padding:20px}
+.modal{background:linear-gradient(160deg,#2a1c66,#150c36);border:1px solid var(--line);border-radius:28px;padding:30px 34px;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);text-align:center;max-width:min(92vw,560px);animation:rise .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes rise{from{transform:translateY(40px) scale(.9);opacity:0}}
+.modal h3{font-size:28px;margin-bottom:6px}
+.modal p{color:var(--mute);margin:8px 0;font-size:16px;line-height:1.45}
+.modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.modal .chip{font-size:16px;padding:10px 18px}
+#qr{background:#fff;border-radius:18px;padding:12px;width:260px;height:260px;margin:12px auto;display:block}
+#camStatus{font-weight:600;color:var(--ink)}
+#end .modal{max-width:min(92vw,760px);padding:40px 50px}
+#end .trophy{font-size:90px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(6deg)}}
+#end h3{font-size:clamp(34px,6vh,60px);background:linear-gradient(120deg,#ffd76a,#ff9a5a,#ff4d8d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.finals{display:flex;gap:26px;justify-content:center;margin:22px 0 6px}
+.finals div{padding:14px 26px;border-radius:20px;background:rgba(0,0,0,.3);border:2px solid var(--c1)}
+.finals span{display:block;font-size:20px;font-weight:600}
+.finals b{font-size:54px;line-height:1}
+#confetti{position:fixed;inset:0;z-index:60;pointer-events:none}
+
+/* ---------- MÓVIL (cámara) ---------- */
+#phone{align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;overflow:auto}
+#phone .logo{font-size:26px}
+#phone .who{font-size:30px;font-weight:700;padding:6px 24px;border-radius:999px;background:linear-gradient(120deg,var(--c1),var(--c2))}
+#pv{width:min(72vw,46vh);height:min(72vw,46vh);border-radius:50%;object-fit:cover;background:#000;border:6px solid var(--c1);
+  box-shadow:0 0 50px color-mix(in srgb,var(--c1) 60%,transparent)}
+#pStatus{font-size:20px;font-weight:600;min-height:1.4em}
+#phone .go{font-size:22px}
+</style>
+</head>
+<body>
+
+<!-- ====== PREPARACIÓN ====== -->
+<div id="setup" class="screen hidden">
+  <div class="logo"><span class="ring"></span>El Rosco de Clase</div>
+  <div class="sub">Elige las 20 letras de cada equipo y… ¡a jugar!</div>
+  <div class="cards" id="cards"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="optAuto"> Arrancar el reloj automáticamente al cambiar de turno</label>
+    <label><input type="checkbox" id="optSound"> Efectos de sonido</label>
+  </div>
+  <div class="row" style="justify-content:center;margin:0">
+    <button class="go" id="btnStart">▶ Empezar partida</button>
+    <button class="chip hidden" id="btnResume">Continuar la partida anterior</button>
+  </div>
+  <div class="keys">
+    <kbd>Espacio</kbd> iniciar / parar el tiempo · <kbd>A</kbd> acierto · <kbd>F</kbd> fallo · <kbd>P</kbd> paso · <kbd>Z</kbd> deshacer<br>
+    Clic en una letra para corregirla · Clic en el centro del rosco para poner la cámara
+  </div>
+</div>
+
+<!-- ====== JUEGO ====== -->
+<div id="game" class="screen hidden">
+  <div class="stage">
+    <section class="team" data-t="0"></section>
+    <div class="vs">VS</div>
+    <section class="team" data-t="1"></section>
+  </div>
+  <div class="controls">
+    <button class="tool" id="btnUndo" title="Deshacer (Z)">↶</button>
+    <button class="tool" id="btnSwap" title="Cambiar el turno manualmente">⇄</button>
+    <span class="sep"></span>
+    <button class="act ok" data-act="ok">✓ Acierto <kbd>A</kbd></button>
+    <button class="act fail" data-act="fail">✗ Fallo <kbd>F</kbd></button>
+    <button class="act pass" data-act="pass">↷ Paso <kbd>P</kbd></button>
+    <span class="sep"></span>
+    <button class="tool" id="btnSound" title="Sonido">🔊</button>
+    <button class="tool" id="btnFull" title="Pantalla completa">⛶</button>
+    <button class="tool" id="btnExit" title="Volver a la preparación">⚙</button>
+  </div>
+</div>
+
+<!-- ====== FIN ====== -->
+<div id="end" class="overlay hidden">
+  <div class="modal">
+    <div class="trophy">🏆</div>
+    <h3 id="endTitle"></h3>
+    <div class="finals" id="finals"></div>
+    <div class="btns">
+      <button class="chip" id="btnReview">Ver los roscos</button>
+      <button class="chip" id="btnNew">Nueva partida</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti" class="hidden"></canvas>
+
+<!-- ====== CÁMARA (modal en el ordenador) ====== -->
+<div id="cam" class="overlay hidden">
+  <div class="modal">
+    <h3 id="camTitle"></h3>
+    <div id="camQrBox">
+      <p>Escanea el código con el móvil o la tablet para salir en directo en el centro del rosco.</p>
+      <canvas id="qr" width="520" height="520"></canvas>
+      <p id="camStatus">Preparando conexión…</p>
+    </div>
+    <p id="camLocal" class="hidden">El código QR solo funciona cuando la app está publicada en internet (https). Desde un archivo local puedes usar la webcam del ordenador o subir una foto.</p>
+    <div class="btns">
+      <button class="chip" id="camWeb">🎥 Webcam de este ordenador</button>
+      <button class="chip" id="camFile">🖼 Subir foto</button>
+      <button class="chip" id="camClear">Quitar imagen</button>
+      <button class="chip" id="camClose">Cerrar</button>
+    </div>
+    <input type="file" id="fileIn" accept="image/*" class="hidden">
+  </div>
+</div>
+
+<!-- ====== MÓVIL ====== -->
+<div id="phone" class="screen hidden">
+  <div class="logo"><span class="ring"></span>El Rosco de Clase</div>
+  <div class="who" id="pWho">Cámara</div>
+  <video id="pv" autoplay playsinline muted></video>
+  <div id="pStatus">Pulsa para encender la cámara</div>
+  <button class="go" id="pStart">📷 Salir en el rosco</button>
+  <button class="chip hidden" id="pFlip">🔄 Cambiar de cámara</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+const USUAL = ABC.filter(l => !'KÑQWXYZ'.includes(l));
+const COLORS = [['#ff4d8d', '#ff9a5a'], ['#2fd6ff', '#7c6bff']];
+const N = 20, PTS = 0.5;
+const params = new URLSearchParams(location.search);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+function setColors(el, t) { el.style.setProperty('--c1', COLORS[t][0]); el.style.setProperty('--c2', COLORS[t][1]); }
+
+/* =====================================================================
+   MODO MÓVIL: la página abierta desde el QR solo emite la cámara
+   ===================================================================== */
+if (params.has('cam')) {
+  const host = params.get('cam'), team = +params.get('eq') || 0;
+  const el = $('#phone'); el.classList.remove('hidden'); setColors(el, team);
+  $('#pWho').textContent = params.get('n') || ('Equipo ' + (team + 1));
+  const st = m => $('#pStatus').textContent = m;
+  let stream, peer, call, facing = 'user', retry;
+  async function getCam() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 720 } } });
+    $('#pv').srcObject = stream;
+    $('#pv').style.transform = facing === 'user' ? 'scaleX(-1)' : '';
+  }
+  function dial() {
+    clearTimeout(retry);
+    if (!peer || peer.destroyed) return;
+    st('Conectando con la pantalla…');
+    call = peer.call(host, stream, { metadata: { team } });
+    if (!call) { retry = setTimeout(dial, 2500); return; }
+    const pc = call.peerConnection;
+    pc.addEventListener('iceconnectionstatechange', () => {
+      const s = pc.iceConnectionState;
+      if (s === 'connected' || s === 'completed') st('🔴 ¡Estás en directo!');
+      if (s === 'failed' || s === 'disconnected' || s === 'closed') { st('Conexión perdida. Reintentando…'); retry = setTimeout(dial, 2000); }
+    });
+    call.on('close', () => { st('Conexión cerrada. Reintentando…'); retry = setTimeout(dial, 2000); });
+  }
+  $('#pStart').onclick = async () => {
+    try { await getCam(); } catch (e) { st('No se pudo abrir la cámara. Revisa los permisos.'); return; }
+    $('#pStart').classList.add('hidden'); $('#pFlip').classList.remove('hidden');
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+    st('Conectando…');
+    peer = new Peer();
+    peer.on('open', dial);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+    peer.on('error', e => {
+      st(e.type === 'peer-unavailable' ? 'No encuentro la pantalla. ¿Sigue abierto el QR?' : 'Error de conexión. Reintentando…');
+      retry = setTimeout(dial, 3000);
+    });
+  };
+  $('#pFlip').onclick = async () => {
+    facing = facing === 'user' ? 'environment' : 'user';
+    try {
+      await getCam();
+      const sender = call && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+      if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
+    } catch { st('No se pudo cambiar de cámara'); }
+  };
+} else {
+
+/* =====================================================================
+   MODO PANTALLA (ordenador de clase)
+   ===================================================================== */
+let cfg = store.get('rosco.cfg') || {
+  teams: [{ name: 'Equipo 1', letters: [...USUAL], secs: 180 }, { name: 'Equipo 2', letters: [...USUAL], secs: 180 }],
+  auto: false, sound: true
+};
+let G = null;            // estado de la partida
+let running = false;     // ¿corre el reloj del equipo activo?
+let history = [];
+const media = [null, null]; // {type:'video'|'img', stream?, src?, call?}
+
+/* ---------- sonido (sintetizado, sin archivos) ---------- */
+let actx;
+function tone(freq, t0, dur, type = 'sine', vol = .18) {
+  if (!cfg.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + t0;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .05);
+  } catch {}
+}
+const sfx = {
+  ok() { tone(660, 0, .14, 'triangle'); tone(880, .1, .14, 'triangle'); tone(1320, .2, .3, 'triangle'); },
+  fail() { tone(220, 0, .22, 'sawtooth', .12); tone(165, .18, .4, 'sawtooth', .12); },
+  pass() { tone(520, 0, .1, 'sine'); tone(390, .09, .16, 'sine'); },
+  tick() { tone(1000, 0, .06, 'square', .06); },
+  start() { tone(440, 0, .08, 'triangle'); tone(660, .07, .12, 'triangle'); },
+  timeup() { tone(300, 0, .25, 'square', .1); tone(240, .25, .25, 'square', .1); tone(180, .5, .6, 'square', .1); },
+  win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .3, 'triangle', .16)); }
+};
+
+/* ---------- PREPARACIÓN ---------- */
+function buildSetup() {
+  const box = $('#cards'); box.innerHTML = '';
+  cfg.teams.forEach((tm, t) => {
+    const c = document.createElement('div'); c.className = 'card'; setColors(c, t);
+    c.innerHTML = `
+      <h2>Equipo ${t + 1}</h2>
+      <div class="row">
+        <input class="name" type="text" maxlength="22" placeholder="Nombre del equipo">
+        <label>Tiempo</label>
+        <input class="num min" type="number" min="0" max="59"> <label>min</label>
+        <input class="num sec" type="number" min="0" max="59" step="5"> <label>s</label>
+      </div>
+      <div class="abc"></div>
+      <div class="row" style="margin:14px 0 0">
+        <button class="chip" data-a="usual">20 habituales</button>
+        <button class="chip" data-a="copy">Copiar del otro equipo</button>
+        <button class="chip" data-a="none">Vaciar</button>
+        <span class="count"></span>
+      </div>`;
+    const nm = $('.name', c), mi = $('.min', c), se = $('.sec', c), abc = $('.abc', c), cnt = $('.count', c);
+    nm.value = tm.name; mi.value = Math.floor(tm.secs / 60); se.value = tm.secs % 60;
+    nm.oninput = () => { tm.name = nm.value; save(); };
+    const tchg = () => { tm.secs = Math.max(5, (+mi.value || 0) * 60 + (+se.value || 0)); save(); };
+    mi.oninput = se.oninput = tchg;
+    ABC.forEach(l => {
+      const b = document.createElement('button'); b.textContent = l;
+      b.onclick = () => {
+        const i = tm.letters.indexOf(l);
+        if (i >= 0) tm.letters.splice(i, 1); else if (tm.letters.length < N) tm.letters.push(l); else { cnt.animate([{ transform: 'scale(1.4)' }, { transform: 'none' }], 300); return; }
+        paint(); save();
+      };
+      abc.appendChild(b);
+    });
+    function paint() {
+      tm.letters = ABC.filter(l => tm.letters.includes(l));
+      $$('button', abc).forEach(b => b.classList.toggle('on', tm.letters.includes(b.textContent)));
+      const n = tm.letters.length;
+      cnt.textContent = n + ' / ' + N; cnt.className = 'count ' + (n === N ? 'good' : 'bad');
+      $('#btnStart').disabled = !cfg.teams.every(x => x.letters.length === N);
+    }
+    c.onclick = e => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'usual') tm.letters = [...USUAL];
+      if (a === 'none') tm.letters = [];
+      if (a === 'copy') tm.letters = [...cfg.teams[1 - t].letters];
+      paint(); save();
+    };
+    box.appendChild(c); paint();
+  });
+  $('#optAuto').checked = cfg.auto; $('#optSound').checked = cfg.sound;
+  $('#btnStart').disabled = !cfg.teams.every(x => x.letters.length === N);
+  const sv = store.get('rosco.game');
+  $('#btnResume').classList.toggle('hidden', !(sv && sv.teams && sv.phase === 'game'));
+}
+function save() { store.set('rosco.cfg', cfg); }
+$('#optAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
+$('#optSound').onchange = e => { cfg.sound = e.target.checked; save(); };
+$('#btnStart').onclick = () => {
+  G = {
+    phase: 'game', active: 0,
+    teams: cfg.teams.map(t => ({ name: t.name.trim() || 'Equipo', letters: [...t.letters], status: Array(N).fill(0), cur: 0, ms: t.secs * 1000, total: t.secs * 1000 }))
+  };
+  history = []; running = false; startGame();
+};
+$('#btnResume').onclick = () => { G = store.get('rosco.game'); history = []; running = false; startGame(); };
+
+function show(id) { ['setup', 'game'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
+
+/* ---------- JUEGO ---------- */
+const sections = $$('.team');
+function startGame() {
+  sections.forEach((sec, t) => {
+    const tm = G.teams[t]; setColors(sec, t);
+    sec.innerHTML = `
+      <div class="thead"><div class="tname"></div><div class="turn">TURNO</div></div>
+      <div class="rosco" style="--step:${360 / tm.letters.length}deg">
+        <div class="center">
+          <svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="47"/><circle class="prg" cx="50" cy="50" r="47"/></svg>
+          <div class="avatar" title="Poner cámara o foto"><span class="ini"></span><div class="camhint">📷<br>Cámara / foto</div></div>
+        </div>
+      </div>
+      <div class="stats">
+        <button class="play" title="Iniciar / parar el tiempo">▶</button>
+        <div class="pill time"><small>Tiempo</small><b>0:00</b></div>
+        <div class="pill score"><small>Puntos</small><b>0</b></div>
+        <div class="mini"><span class="g">✓ <i class="nok">0</i></span><br><span class="o">✗ <i class="nfail">0</i></span></div>
+      </div>`;
+    $('.tname', sec).textContent = tm.name;
+    const ini = n => (n[0] || '?').toUpperCase();
+    $('.ini', sec).textContent = ini(G.teams[0].name) === ini(G.teams[1].name) ? t + 1 : ini(tm.name);
+    const rosco = $('.rosco', sec);
+    tm.letters.forEach((l, i) => {
+      const d = document.createElement('div'); d.className = 'tile'; d.style.setProperty('--i', i);
+      d.innerHTML = '<div class="face"></div>'; d.firstChild.textContent = l;
+      d.onclick = () => cycle(t, i);
+      rosco.appendChild(d);
+    });
+    $('.play', sec).onclick = () => playBtn(t);
+    $('.avatar', sec).onclick = () => openCam(t);
+    showMedia(t);
+  });
+  show('game'); $('#end').classList.add('hidden'); render(true);
+}
+
+const pending = tm => tm.status.some(s => s === 0);
+const done = tm => tm.ms <= 0 || !pending(tm);
+const score = tm => tm.status.filter(s => s === 1).length * PTS;
+const fmtPts = p => String(p).replace('.', ',');
+const fmtTime = ms => { const s = Math.ceil(Math.max(0, ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function nextPending(tm, from) {
+  const n = tm.status.length;
+  for (let k = 1; k <= n; k++) { const j = (from + k) % n; if (tm.status[j] === 0) return j; }
+  return -1;
+}
+function normalize(tm) { if (tm.status[tm.cur] !== 0) { const j = nextPending(tm, tm.cur); if (j >= 0) tm.cur = j; } }
+function snap() { history.push(JSON.stringify(G)); if (history.length > 200) history.shift(); }
+function passTurn() {
+  const o = 1 - G.active;
+  if (!done(G.teams[o])) { G.active = o; running = cfg.auto; return true; }
+  if (done(G.teams[G.active])) running = false;
+  return false;
+}
+function checkEnd() {
+  if (G.phase === 'game' && G.teams.every(done)) { G.phase = 'end'; running = false; finish(); }
+}
+function act(type) {
+  if (!G || G.phase !== 'game') return;
+  const tm = G.teams[G.active]; if (done(tm)) return;
+  snap();
+  const i = tm.cur;
+  if (type === 'ok') {
+    tm.status[i] = 1; sfx.ok(); popTile(G.active, i); bump(G.active);
+    const j = nextPending(tm, i);
+    if (j >= 0) tm.cur = j; else passTurn();
+  } else if (type === 'fail') {
+    tm.status[i] = 2; sfx.fail(); popTile(G.active, i);
+    const j = nextPending(tm, i); if (j >= 0) tm.cur = j;
+    passTurn();
+  } else {
+    sfx.pass();
+    const j = nextPending(tm, i); if (j >= 0) tm.cur = j;
+    passTurn();
+  }
+  checkEnd(); render(true);
+}
+function cycle(t, i) { // corrección manual: pendiente -> acierto -> fallo -> pendiente
+  snap();
+  const tm = G.teams[t];
+  tm.status[i] = (tm.status[i] + 1) % 3; popTile(t, i);
+  normalize(tm);
+  if (G.phase === 'game') { if (done(G.teams[G.active])) passTurn(); checkEnd(); }
+  render(true);
+}
+function playBtn(t) {
+  if (G.phase !== 'game' || done(G.teams[t])) return;
+  if (G.active !== t) { snap(); G.active = t; running = true; } else running = !running;
+  if (running) sfx.start();
+  last = performance.now(); render(true);
+}
+function undo() {
+  if (!history.length) return;
+  G = JSON.parse(history.pop()); running = false;
+  $('#end').classList.add('hidden'); stopConfetti(); render(true);
+}
+function popTile(t, i) {
+  const el = $$('.tile', sections[t])[i]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+function bump(t) { const b = $('.score b', sections[t]); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+
+function render(persist) {
+  if (!G) return;
+  G.teams.forEach((tm, t) => {
+    const sec = sections[t], isAct = G.active === t && G.phase === 'game';
+    sec.classList.toggle('active', isAct || G.phase === 'end');
+    sec.classList.toggle('paused', isAct && !running);
+    sec.classList.toggle('done', done(tm));
+    sec.classList.toggle('low', tm.ms > 0 && tm.ms <= 10000 && pending(tm));
+    $$('.tile', sec).forEach((el, i) => {
+      el.classList.toggle('ok', tm.status[i] === 1);
+      el.classList.toggle('fail', tm.status[i] === 2);
+      el.classList.toggle('cur', i === tm.cur && tm.status[i] === 0 && G.phase === 'game' && tm.ms > 0);
+    });
+    $('.time b', sec).textContent = fmtTime(tm.ms);
+    $('.prg', sec).style.strokeDashoffset = 295.31 * (1 - Math.max(0, tm.ms) / tm.total);
+    $('.score b', sec).textContent = fmtPts(score(tm));
+    $('.nok', sec).textContent = tm.status.filter(s => s === 1).length;
+    $('.nfail', sec).textContent = tm.status.filter(s => s === 2).length;
+    const pb = $('.play', sec); pb.textContent = isAct && running ? '❚❚' : '▶'; pb.disabled = G.phase !== 'game' || done(tm);
+  });
+  const off = G.phase !== 'game';
+  $$('.act').forEach(b => b.disabled = off);
+  $('#btnUndo').disabled = !history.length;
+  $('#btnSwap').disabled = off;
+  $('#btnSound').textContent = cfg.sound ? '🔊' : '🔇';
+  if (persist) store.set('rosco.game', G);
+}
+
+/* ---------- reloj ---------- */
+let last = performance.now(), lastSave = 0;
+setInterval(() => {
+  const now = performance.now(), dt = now - last; last = now;
+  if (!G || G.phase !== 'game' || !running) return;
+  const tm = G.teams[G.active], before = tm.ms;
+  tm.ms = Math.max(0, tm.ms - dt);
+  if (tm.ms <= 10000 && Math.ceil(before / 1000) !== Math.ceil(tm.ms / 1000) && tm.ms > 0) sfx.tick();
+  if (tm.ms <= 0) { sfx.timeup(); running = false; passTurn(); checkEnd(); render(true); return; }
+  render(now - lastSave > 2000); if (now - lastSave > 2000) lastSave = now;
+}, 100);
+
+/* ---------- final ---------- */
+function finish() {
+  const [a, b] = G.teams, sa = score(a), sb = score(b);
+  $('#endTitle').textContent = sa === sb ? '¡Empate!' : '¡Gana ' + (sa > sb ? a : b).name + '!';
+  const f = $('#finals'); f.innerHTML = '';
+  G.teams.forEach((tm, t) => {
+    const d = document.createElement('div'); setColors(d, t);
+    d.innerHTML = '<span></span><b></b>'; d.firstChild.textContent = tm.name; d.lastChild.textContent = fmtPts(score(tm));
+    f.appendChild(d);
+  });
+  setTimeout(() => { if (G && G.phase === 'end') { $('#end').classList.remove('hidden'); sfx.win(); startConfetti(); } }, 900);
+}
+$('#btnReview').onclick = () => { $('#end').classList.add('hidden'); stopConfetti(); };
+$('#btnNew').onclick = toSetup;
+function toSetup() { running = false; store.del('rosco.game'); G = null; $('#end').classList.add('hidden'); stopConfetti(); buildSetup(); show('setup'); }
+
+/* ---------- confeti ---------- */
+let cRaf, parts = [];
+function startConfetti() {
+  const cv = $('#confetti'), cx = cv.getContext('2d'); cv.classList.remove('hidden');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#ff4d8d', '#ff9a5a', '#27d17c', '#2fd6ff', '#8b7bff', '#ffd76a'];
+  parts = Array.from({ length: 220 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height, w: 6 + Math.random() * 10, h: 8 + Math.random() * 14,
+    vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3, r: Math.random() * 6, vr: -.2 + Math.random() * .4, c: cols[Math.random() * cols.length | 0] }));
+  const t0 = performance.now();
+  (function loop() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += p.vr; if (p.y > cv.height + 20) { p.y = -20; p.x = Math.random() * cv.width; }
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r))); cx.restore(); });
+    if (performance.now() - t0 < 12000) cRaf = requestAnimationFrame(loop); else stopConfetti();
+  })();
+}
+function stopConfetti() { cancelAnimationFrame(cRaf); $('#confetti').classList.add('hidden'); }
+
+/* ---------- controles ---------- */
+$$('.act').forEach(b => b.onclick = () => act(b.dataset.act));
+$('#btnUndo').onclick = undo;
+$('#btnSwap').onclick = () => { if (G.phase !== 'game' || done(G.teams[1 - G.active])) return; snap(); G.active = 1 - G.active; running = false; render(true); };
+$('#btnSound').onclick = () => { cfg.sound = !cfg.sound; save(); render(); };
+$('#btnFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
+$('#btnExit').onclick = () => { if (confirm('¿Salir de esta partida y volver a la preparación?')) toSetup(); };
+addEventListener('keydown', e => {
+  if (!G || $('#game').classList.contains('hidden') || !$('#cam').classList.contains('hidden')) return;
+  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); playBtn(G.active); }
+  else if (k === 'a') act('ok');
+  else if (k === 'f') act('fail');
+  else if (k === 'p') act('pass');
+  else if (k === 'z') undo();
+});
+
+/* ---------- CÁMARA ---------- */
+let peer, peerId, camTeam = 0;
+function showMedia(t) {
+  const av = $('.avatar', sections[t]); if (!av) return;
+  $$('video,img', av).forEach(e => e.remove());
+  const m = media[t]; if (!m) return;
+  let el;
+  if (m.type === 'video') { el = document.createElement('video'); el.autoplay = true; el.muted = true; el.playsInline = true; el.srcObject = m.stream; if (m.mirror) el.style.transform = 'scaleX(-1)'; }
+  else { el = document.createElement('img'); el.src = m.src; }
+  av.insertBefore(el, $('.camhint', av));
+  if (el.play) el.play().catch(() => {});
+}
+function setMedia(t, m) {
+  const old = media[t];
+  if (old && old !== m) { try { old.call && old.call.close(); } catch {} if (old.local && old.stream) old.stream.getTracks().forEach(x => x.stop()); }
+  media[t] = m; showMedia(t);
+}
+function camUrl(t) {
+  const u = new URL(location.href); u.search = ''; u.hash = '';
+  u.searchParams.set('cam', peerId); u.searchParams.set('eq', t);
+  return u.toString();
+}
+function drawQR(text) {
+  const cv = $('#qr'), cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  if (!window.qrcode) return;
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), s = cv.width / n; cx.fillStyle = '#150c36';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect(Math.floor(c * s), Math.floor(r * s), Math.ceil(s), Math.ceil(s));
+}
+function newId() { return 'rosco-' + Math.random().toString(36).slice(2, 12); }
+function ensurePeer() {
+  if (peer && !peer.destroyed) { if (peer.open) qrReady(); return; }
+  if (!window.Peer) { $('#camStatus').textContent = 'Sin conexión a internet: no se puede usar el QR.'; return; }
+  peerId = peerId || sessionStorage.getItem('rosco.peer') || newId();
+  peer = new Peer(peerId);
+  peer.on('open', id => { peerId = id; sessionStorage.setItem('rosco.peer', id); qrReady(); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peerId = newId(); try { peer.destroy(); } catch {} peer = null; ensurePeer(); }
+    else if (!$('#cam').classList.contains('hidden') && e.type !== 'peer-unavailable') $('#camStatus').textContent = 'Problema de conexión (' + e.type + ')';
+  });
+  peer.on('call', call => {
+    const t = call.metadata && call.metadata.team === 1 ? 1 : 0;
+    call.answer();
+    call.on('stream', stream => {
+      if (media[t] && media[t].call === call) return;
+      setMedia(t, { type: 'video', stream, call });
+      if (camTeam === t) $('#cam').classList.add('hidden');
+    });
+    call.on('close', () => { if (media[t] && media[t].call === call) { media[t] = null; showMedia(t); } });
+  });
+}
+function qrReady() { drawQR(camUrl(camTeam)); $('#camStatus').textContent = 'Esperando al móvil…'; }
+function openCam(t) {
+  camTeam = t; setColors($('#cam .modal'), t);
+  $('#camTitle').textContent = '📷 ' + G.teams[t].name;
+  const web = location.protocol.startsWith('http');
+  $('#camQrBox').classList.toggle('hidden', !web); $('#camLocal').classList.toggle('hidden', web);
+  $('#cam').classList.remove('hidden');
+  if (web) { $('#camStatus').textContent = 'Preparando conexión…'; drawQR(''); ensurePeer(); }
+}
+$('#camClose').onclick = () => $('#cam').classList.add('hidden');
+$('#cam').onclick = e => { if (e.target.id === 'cam') $('#cam').classList.add('hidden'); };
+$('#camClear').onclick = () => { setMedia(camTeam, null); $('#cam').classList.add('hidden'); };
+$('#camWeb').onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
+    setMedia(camTeam, { type: 'video', stream, local: true, mirror: true }); $('#cam').classList.add('hidden');
+  } catch { alert('No se pudo abrir la webcam. Revisa los permisos del navegador.'); }
+};
+$('#camFile').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  setMedia(camTeam, { type: 'img', src: URL.createObjectURL(f) }); e.target.value = ''; $('#cam').classList.add('hidden');
+};
+
+/* ---------- arranque ---------- */
+buildSetup(); show('setup');
+}
+</script>
+</body>
+</html>
