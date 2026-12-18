@@ -340,11 +340,11 @@ if (params.has('cam')) {
       else if (s === 'failed' || s === 'closed') lost();
     });
     c.on('close', () => { if (c === call) lost(); });
-    later(() => { if (c === call) lost(); }, 12000); // si no conecta en 12 s, reintentar
+    later(() => { if (c === call) lost(); }, 8000); // si no conecta en 8 s, reintentar
   }
   function lost(msg) {
     if (call) { const old = call; call = null; try { old.close(); } catch {} }
-    if (++fails > 6) {
+    if (++fails > 3) {
       clearTimeout(retry); st('Se cortó la conexión con la pantalla.');
       $('#pStart').textContent = '🔄 Reconectar'; $('#pStart').classList.remove('hidden');
       return;
@@ -783,7 +783,14 @@ function openCam(t) {
   const web = location.protocol.startsWith('http');
   $('#camQrBox').classList.toggle('hidden', !web); $('#camLocal').classList.toggle('hidden', web);
   $('#cam').classList.remove('hidden');
-  if (web) { $('#camStatus').textContent = 'Preparando conexión…'; drawQR(''); ensurePeer(); }
+  if (web) { $('#camStatus').textContent = 'Preparando conexión…'; drawQR(''); clearTimeout(libT); waitLibs(0); }
+}
+let libT;
+function waitLibs(n) { // las librerías se cargan en segundo plano: esperar si aún no han llegado
+  if ($('#cam').classList.contains('hidden')) return;
+  if (window.Peer && window.qrcode) { ensurePeer(); return; }
+  if (n > 20) { $('#camStatus').textContent = 'Sin conexión a internet: no se puede usar el QR.'; return; }
+  libT = setTimeout(() => waitLibs(n + 1), 1000);
 }
 $('#camClose').onclick = () => $('#cam').classList.add('hidden');
 $('#cam').onclick = e => { if (e.target.id === 'cam') $('#cam').classList.add('hidden'); };
