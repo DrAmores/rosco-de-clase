@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>El Rosco de Clase</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ff4d8d' stroke-width='6'/%3E%3Cpath d='M16 5a11 11 0 0 1 0 22' fill='none' stroke='%232fd6ff' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -287,8 +288,8 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
   <button class="chip hidden" id="pFlip">🔄 Cambiar de cámara</button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -320,47 +321,76 @@ if (params.has('cam')) {
     $('#pv').srcObject = stream;
     $('#pv').style.transform = facing === 'user' ? 'scaleX(-1)' : '';
   }
+  let fails = 0;
+  const later = (fn, ms) => { clearTimeout(retry); retry = setTimeout(fn, ms); }; // un único temporizador de reintento
   function dial() {
     clearTimeout(retry);
-    if (!peer || peer.destroyed) return;
+    if (!peer || peer.destroyed) { connect(); return; }
+    if (!peer.open) { later(dial, 1500); return; }
+    if (call) { const old = call; call = null; try { old.close(); } catch {} }
     st('Conectando con la pantalla…');
-    call = peer.call(host, stream, { metadata: { team } });
-    if (!call) { retry = setTimeout(dial, 2500); return; }
-    const pc = call.peerConnection;
+    const c = call = peer.call(host, stream, { metadata: { team } });
+    if (!c) { later(dial, 2500); return; }
+    const pc = c.peerConnection;
     pc.addEventListener('iceconnectionstatechange', () => {
+      if (c !== call) return; // llamada antigua: ignorar
       const s = pc.iceConnectionState;
-      if (s === 'connected' || s === 'completed') st('🔴 ¡Estás en directo!');
-      if (s === 'failed' || s === 'disconnected' || s === 'closed') { st('Conexión perdida. Reintentando…'); retry = setTimeout(dial, 2000); }
+      if (s === 'connected' || s === 'completed') { fails = 0; clearTimeout(retry); st('🔴 ¡Estás en directo!'); }
+      else if (s === 'disconnected') st('Conexión inestable…');
+      else if (s === 'failed' || s === 'closed') lost();
     });
-    call.on('close', () => { st('Conexión cerrada. Reintentando…'); retry = setTimeout(dial, 2000); });
+    c.on('close', () => { if (c === call) lost(); });
+    later(() => { if (c === call) lost(); }, 12000); // si no conecta en 12 s, reintentar
+  }
+  function lost(msg) {
+    if (call) { const old = call; call = null; try { old.close(); } catch {} }
+    if (++fails > 6) {
+      clearTimeout(retry); st('Se cortó la conexión con la pantalla.');
+      $('#pStart').textContent = '🔄 Reconectar'; $('#pStart').classList.remove('hidden');
+      return;
+    }
+    st(msg || 'Conexión perdida. Reintentando…'); later(dial, 2500);
+  }
+  function connect() {
+    clearTimeout(retry);
+    if (!window.Peer) { st('Sin conexión a internet. Recarga la página.'); return; }
+    if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
+    call = null;
+    const p = peer = new Peer();
+    p.on('open', () => { if (p === peer && !call) dial(); });
+    p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
+    p.on('error', e => {
+      if (p !== peer) return;
+      if (e.type === 'peer-unavailable') lost('No encuentro la pantalla. ¿Sigue abierto el QR?');
+      else if (p.destroyed) { st('Error de conexión. Reintentando…'); later(connect, 3000); }
+    });
   }
   $('#pStart').onclick = async () => {
-    try { await getCam(); } catch (e) { st('No se pudo abrir la cámara. Revisa los permisos.'); return; }
+    if (!stream) { try { await getCam(); } catch (e) { stream = null; st('No se pudo abrir la cámara. Revisa los permisos.'); return; } }
     $('#pStart').classList.add('hidden'); $('#pFlip').classList.remove('hidden');
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
-    st('Conectando…');
-    peer = new Peer();
-    peer.on('open', dial);
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-    peer.on('error', e => {
-      st(e.type === 'peer-unavailable' ? 'No encuentro la pantalla. ¿Sigue abierto el QR?' : 'Error de conexión. Reintentando…');
-      retry = setTimeout(dial, 3000);
-    });
+    fails = 0; st('Conectando…'); connect();
   };
   $('#pFlip').onclick = async () => {
-    facing = facing === 'user' ? 'environment' : 'user';
-    try {
-      await getCam();
-      const sender = call && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-      if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
-    } catch { st('No se pudo cambiar de cámara'); }
+    const prev = facing; facing = facing === 'user' ? 'environment' : 'user';
+    try { await getCam(); }
+    catch { facing = prev; try { await getCam(); } catch { st('No se pudo cambiar de cámara'); return; } }
+    const sender = call && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+    if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
   };
 } else {
 
 /* =====================================================================
    MODO PANTALLA (ordenador de clase)
    ===================================================================== */
-let cfg = store.get('rosco.cfg') || {
+const isArr = Array.isArray;
+const validCfg = c => c && isArr(c.teams) && c.teams.length === 2 &&
+  c.teams.every(t => t && typeof t.name === 'string' && isArr(t.letters) && t.letters.every(l => ABC.includes(l)) && t.secs > 0);
+const validGame = g => g && g.phase === 'game' && (g.active === 0 || g.active === 1) && isArr(g.teams) && g.teams.length === 2 &&
+  g.teams.every(t => t && typeof t.name === 'string' && isArr(t.letters) && t.letters.length === N && isArr(t.status) && t.status.length === N &&
+    t.status.every(s => s === 0 || s === 1 || s === 2) && t.cur >= 0 && t.cur < N && t.ms >= 0 && t.total > 0);
+let cfg = store.get('rosco.cfg');
+if (!validCfg(cfg)) cfg = {
   teams: [{ name: 'Equipo 1', letters: [...USUAL], secs: 180 }, { name: 'Equipo 2', letters: [...USUAL], secs: 180 }],
   auto: false, sound: true
 };
@@ -416,6 +446,10 @@ function buildSetup() {
     nm.oninput = () => { tm.name = nm.value; save(); };
     const tchg = () => { tm.secs = Math.max(5, (+mi.value || 0) * 60 + (+se.value || 0)); save(); };
     mi.oninput = se.oninput = tchg;
+    mi.onchange = se.onchange = () => { // normalizar: entre 5 s y 59 min 59 s
+      const s = Math.min(3599, Math.max(5, Math.round((+mi.value || 0) * 60 + (+se.value || 0))));
+      tm.secs = s; mi.value = Math.floor(s / 60); se.value = s % 60; save();
+    };
     ABC.forEach(l => {
       const b = document.createElement('button'); b.textContent = l;
       b.onclick = () => {
@@ -444,7 +478,7 @@ function buildSetup() {
   $('#optAuto').checked = cfg.auto; $('#optSound').checked = cfg.sound;
   $('#btnStart').disabled = !cfg.teams.every(x => x.letters.length === N);
   const sv = store.get('rosco.game');
-  $('#btnResume').classList.toggle('hidden', !(sv && sv.teams && sv.phase === 'game'));
+  $('#btnResume').classList.toggle('hidden', !validGame(sv));
 }
 function save() { store.set('rosco.cfg', cfg); }
 $('#optAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
@@ -456,7 +490,7 @@ $('#btnStart').onclick = () => {
   };
   history = []; running = false; startGame();
 };
-$('#btnResume').onclick = () => { G = store.get('rosco.game'); history = []; running = false; startGame(); };
+$('#btnResume').onclick = () => { const g = store.get('rosco.game'); if (!validGame(g)) return; G = g; history = []; running = false; startGame(); };
 
 function show(id) { ['setup', 'game'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
 
@@ -494,6 +528,8 @@ function startGame() {
     showMedia(t);
   });
   show('game'); $('#end').classList.add('hidden'); render(true);
+  // conectar ya con el servicio de cámara: así un móvil que estaba emitiendo vuelve solo tras recargar
+  if (location.protocol.startsWith('http')) ensurePeer();
 }
 
 const pending = tm => tm.status.some(s => s === 0);
@@ -542,9 +578,14 @@ function cycle(t, i) { // corrección manual: pendiente -> acierto -> fallo -> p
   const tm = G.teams[t];
   tm.status[i] = (tm.status[i] + 1) % 3; popTile(t, i);
   normalize(tm);
-  if (G.phase === 'game') { if (done(G.teams[G.active])) passTurn(); checkEnd(); }
+  // una corrección puede reabrir la partida; el final se recalcula con un pequeño retardo
+  // para que pasar por "acierto" camino de "fallo" no cierre la partida antes de tiempo
+  if (G.phase === 'end') { G.phase = 'game'; running = false; $('#end').classList.add('hidden'); stopConfetti(); }
+  if (done(G.teams[G.active])) passTurn();
+  clearTimeout(endT); endT = setTimeout(() => { if (G) { checkEnd(); render(true); } }, 1500);
   render(true);
 }
+let endT;
 function playBtn(t) {
   if (G.phase !== 'game' || done(G.teams[t])) return;
   if (G.active !== t) { snap(); G.active = t; running = true; } else running = !running;
@@ -553,8 +594,11 @@ function playBtn(t) {
 }
 function undo() {
   if (!history.length) return;
-  G = JSON.parse(history.pop()); running = false;
-  $('#end').classList.add('hidden'); stopConfetti(); render(true);
+  const ms = G.teams.map(t => t.ms); // deshacer no devuelve el tiempo ya consumido
+  G = JSON.parse(history.pop()); running = false; clearTimeout(endT);
+  G.teams.forEach((t, i) => t.ms = Math.min(t.ms, ms[i]));
+  if (G.phase === 'game' && done(G.teams[G.active])) passTurn();
+  $('#end').classList.add('hidden'); stopConfetti(); checkEnd(); render(true);
 }
 function popTile(t, i) {
   const el = $$('.tile', sections[t])[i]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -615,11 +659,12 @@ function finish() {
 }
 $('#btnReview').onclick = () => { $('#end').classList.add('hidden'); stopConfetti(); };
 $('#btnNew').onclick = toSetup;
-function toSetup() { running = false; store.del('rosco.game'); G = null; $('#end').classList.add('hidden'); stopConfetti(); buildSetup(); show('setup'); }
+function toSetup() { running = false; clearTimeout(endT); store.del('rosco.game'); G = null; $('#end').classList.add('hidden'); stopConfetti(); buildSetup(); show('setup'); }
 
 /* ---------- confeti ---------- */
 let cRaf, parts = [];
 function startConfetti() {
+  cancelAnimationFrame(cRaf);
   const cv = $('#confetti'), cx = cv.getContext('2d'); cv.classList.remove('hidden');
   cv.width = innerWidth; cv.height = innerHeight;
   const cols = ['#ff4d8d', '#ff9a5a', '#27d17c', '#2fd6ff', '#8b7bff', '#ffd76a'];
@@ -641,8 +686,12 @@ $('#btnUndo').onclick = undo;
 $('#btnSwap').onclick = () => { if (G.phase !== 'game' || done(G.teams[1 - G.active])) return; snap(); G.active = 1 - G.active; running = false; render(true); };
 $('#btnSound').onclick = () => { cfg.sound = !cfg.sound; save(); render(); };
 $('#btnFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
-$('#btnExit').onclick = () => { if (confirm('¿Salir de esta partida y volver a la preparación?')) toSetup(); };
+$('#btnExit').onclick = () => {
+  const was = running; running = false; // el diálogo bloquea: que no descuente tiempo
+  if (confirm('¿Salir de esta partida y volver a la preparación?')) toSetup(); else { running = was; last = performance.now(); }
+};
 addEventListener('keydown', e => {
+  if (e.repeat) return;
   if (!G || $('#game').classList.contains('hidden') || !$('#cam').classList.contains('hidden')) return;
   if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -655,6 +704,7 @@ addEventListener('keydown', e => {
 
 /* ---------- CÁMARA ---------- */
 let peer, peerId, camTeam = 0;
+const kicked = new Set();
 function showMedia(t) {
   const av = $('.avatar', sections[t]); if (!av) return;
   $$('video,img', av).forEach(e => e.remove());
@@ -667,21 +717,30 @@ function showMedia(t) {
 }
 function setMedia(t, m) {
   const old = media[t];
-  if (old && old !== m) { try { old.call && old.call.close(); } catch {} if (old.local && old.stream) old.stream.getTracks().forEach(x => x.stop()); }
+  if (old && old !== m) {
+    if (old.call) { // el móvil sustituido no debe volver a colarse al reintentar
+      if (!(m && m.call && m.call.peer === old.call.peer)) kicked.add(old.call.peer);
+      try { old.call.close(); } catch {}
+    }
+    if (old.local && old.stream) old.stream.getTracks().forEach(x => x.stop());
+    if (old.type === 'img') URL.revokeObjectURL(old.src);
+  }
   media[t] = m; showMedia(t);
 }
 function camUrl(t) {
   const u = new URL(location.href); u.search = ''; u.hash = '';
   u.searchParams.set('cam', peerId); u.searchParams.set('eq', t);
+  if (G) u.searchParams.set('n', G.teams[t].name);
   return u.toString();
 }
 function drawQR(text) {
   const cv = $('#qr'), cx = cv.getContext('2d');
   cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-  if (!window.qrcode) return;
+  if (!window.qrcode || !text) return false;
   const q = qrcode(0, 'M'); q.addData(text); q.make();
-  const n = q.getModuleCount(), s = cv.width / n; cx.fillStyle = '#150c36';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect(Math.floor(c * s), Math.floor(r * s), Math.ceil(s), Math.ceil(s));
+  const n = q.getModuleCount(), s = cv.width / (n + 4); cx.fillStyle = '#150c36'; // 2 módulos de margen + el borde blanco del lienzo
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect(Math.floor((c + 2) * s), Math.floor((r + 2) * s), Math.ceil(s), Math.ceil(s));
+  return true;
 }
 function newId() { return 'rosco-' + Math.random().toString(36).slice(2, 12); }
 function ensurePeer() {
@@ -690,14 +749,23 @@ function ensurePeer() {
   peerId = peerId || sessionStorage.getItem('rosco.peer') || newId();
   peer = new Peer(peerId);
   peer.on('open', id => { peerId = id; sessionStorage.setItem('rosco.peer', id); qrReady(); });
-  peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+  const p = peer;
+  peer.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
   peer.on('error', e => {
     if (e.type === 'unavailable-id') { peerId = newId(); try { peer.destroy(); } catch {} peer = null; ensurePeer(); }
     else if (!$('#cam').classList.contains('hidden') && e.type !== 'peer-unavailable') $('#camStatus').textContent = 'Problema de conexión (' + e.type + ')';
   });
   peer.on('call', call => {
+    if (kicked.has(call.peer)) { try { call.close(); } catch {} return; }
     const t = call.metadata && call.metadata.team === 1 ? 1 : 0;
     call.answer();
+    // si el móvil desaparece (cierra la pestaña, se queda sin red), quitar la imagen congelada
+    const pc = call.peerConnection; let dropT;
+    const drop = () => { if (media[t] && media[t].call === call) { media[t] = null; showMedia(t); } try { call.close(); } catch {} };
+    if (pc) pc.addEventListener('iceconnectionstatechange', () => {
+      clearTimeout(dropT); const s = pc.iceConnectionState;
+      if (s === 'failed' || s === 'closed') drop(); else if (s === 'disconnected') dropT = setTimeout(drop, 6000);
+    });
     call.on('stream', stream => {
       if (media[t] && media[t].call === call) return;
       setMedia(t, { type: 'video', stream, call });
@@ -706,7 +774,9 @@ function ensurePeer() {
     call.on('close', () => { if (media[t] && media[t].call === call) { media[t] = null; showMedia(t); } });
   });
 }
-function qrReady() { drawQR(camUrl(camTeam)); $('#camStatus').textContent = 'Esperando al móvil…'; }
+function qrReady() {
+  $('#camStatus').textContent = drawQR(camUrl(camTeam)) ? 'Esperando al móvil…' : 'No se pudo generar el QR (sin internet). Cierra y vuelve a intentarlo.';
+}
 function openCam(t) {
   camTeam = t; setColors($('#cam .modal'), t);
   $('#camTitle').textContent = '📷 ' + G.teams[t].name;
@@ -722,7 +792,7 @@ $('#camWeb').onclick = async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
     setMedia(camTeam, { type: 'video', stream, local: true, mirror: true }); $('#cam').classList.add('hidden');
-  } catch { alert('No se pudo abrir la webcam. Revisa los permisos del navegador.'); }
+  } catch { const was = running; running = false; alert('No se pudo abrir la webcam. Revisa los permisos del navegador.'); running = was; last = performance.now(); }
 };
 $('#camFile').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = e => {
