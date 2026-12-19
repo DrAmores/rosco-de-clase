@@ -669,7 +669,10 @@ if (!validCfg(cfg)) cfg = {
   teams: [{ name: 'Equipo 1', letters: [...USUAL], secs: 180 }, { name: 'Equipo 2', letters: [...USUAL], secs: 180 }],
   auto: false, sound: true
 };
-if (cfg.showDef === undefined) cfg.showDef = true;
+// la definición en pantalla viene desactivada: se activa en la preparación si se quiere
+// (cfg.v marca las configuraciones guardadas antes de este cambio, que la tenían activada por defecto)
+if (cfg.v !== 2) { cfg.showDef = false; cfg.v = 2; }
+cfg.showDef = !!cfg.showDef;
 cfg.tts = !!cfg.tts;
 cfg.teams.forEach(t => { const r = t.rosco && roscoById(t.rosco); t.rosco = r ? r.id : null; if (r) t.letters = r.items.map(x => x.l); });
 let G = null;            // estado de la partida
