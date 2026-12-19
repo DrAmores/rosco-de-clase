@@ -850,8 +850,13 @@ function act(type) {
     const j = nextPending(tm, i); if (j >= 0) tm.cur = j;
     passTurn();
   }
+  // la solución se enseña un momento: si el reloj sigue (acierto, o cambio de turno con arranque automático)
+  // se quita sola a los pocos segundos; si el reloj se ha parado, se quita al iniciar la siguiente pregunta
+  clearTimeout(resT);
+  if (lastRes && running) resT = setTimeout(() => { lastRes = null; if (G) render(); }, type === 'ok' ? 3000 : 4000);
   checkEnd(); render(true);
 }
+let resT;
 function cycle(t, i) { // corrección manual: pendiente -> acierto -> fallo -> pendiente
   snap();
   const tm = G.teams[t];
@@ -868,7 +873,7 @@ let endT;
 function playBtn(t) {
   if (G.phase !== 'game' || done(G.teams[t])) return;
   if (G.active !== t) { snap(); G.active = t; running = true; } else running = !running;
-  if (running) sfx.start();
+  if (running) { sfx.start(); lastRes = null; clearTimeout(resT); } // empieza otra pregunta: fuera la solución anterior
   last = performance.now(); render(true);
 }
 function undo() {
