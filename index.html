@@ -405,9 +405,12 @@ const store = {
 // Servidor intermedio (TURN): permite conectar móvil y ordenador aunque estén en redes distintas (móvil con datos).
 // Credencial del plan gratuito de Metered (500 MB/mes); es visible a propósito, solo da acceso al reenvío de tráfico.
 const RELAY = { username: '0826b43c71cba8fc1c1bf01c', credential: 'nGyePO3pfSFt7uqg' };
-const PEER_OPTS = { config: { iceServers: [
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  { urls: 'stun:stun.l.google.com:19302' },
+// Para no gastar la cuota sin necesidad hay dos vías: la DIRECTA (sin servidor intermedio) se intenta siempre primero,
+// y solo si falla se usa la de RELEVO. La pantalla atiende cada vía con un identificador distinto (el de relevo acaba en "-r").
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.relay.metered.ca:80' }];
+const PEER_DIRECT = { config: { iceServers: STUN } };
+const PEER_RELAY = { config: { iceServers: [
+  ...STUN,
   { urls: 'turn:global.relay.metered.ca:80', ...RELAY },
   { urls: 'turn:global.relay.metered.ca:80?transport=tcp', ...RELAY },
   { urls: 'turn:global.relay.metered.ca:443', ...RELAY },
@@ -424,6 +427,8 @@ if (params.has('cam')) {
   $('#pWho').textContent = params.get('n') || ('Equipo ' + (team + 1));
   const st = m => $('#pStatus').textContent = m;
   let stream, peer, call, facing = 'user', retry;
+  let relay = false; // vía en uso: se alterna directa / relevo en cada intento fallido
+  const did = Math.random().toString(36).slice(2, 12); // identifica a este móvil aunque cambie de vía
   async function getCam() {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 20 } } });
@@ -438,7 +443,7 @@ if (params.has('cam')) {
     if (!peer.open) { later(dial, 1500); return; }
     if (call) { const old = call; call = null; try { old.close(); } catch {} }
     st('Conectando con la pantalla…');
-    const c = call = peer.call(host, stream, { metadata: { team } });
+    const c = call = peer.call(relay ? host + '-r' : host, stream, { metadata: { team, did } });
     if (!c) { later(dial, 2500); return; }
     const pc = c.peerConnection;
     pc.addEventListener('iceconnectionstatechange', () => {
@@ -449,7 +454,7 @@ if (params.has('cam')) {
       else if (s === 'failed' || s === 'closed') lost();
     });
     c.on('close', () => { if (c === call) lost(); });
-    later(() => { if (c === call) lost(); }, 8000); // si no conecta en 8 s, reintentar
+    later(() => { if (c === call) lost(); }, relay ? 9000 : 6000); // si no conecta a tiempo, probar la otra vía
   }
   function slim(pc) { // el vídeo se ve en un círculo pequeño: limitar el caudal ahorra datos del servidor intermedio
     try {
@@ -463,19 +468,20 @@ if (params.has('cam')) {
   }
   function lost(msg) {
     if (call) { const old = call; call = null; try { old.close(); } catch {} }
-    if (++fails > 3) {
+    if (++fails > 4) {
       clearTimeout(retry); st('Se cortó la conexión con la pantalla.');
       $('#pStart').textContent = '🔄 Reconectar'; $('#pStart').classList.remove('hidden');
       return;
     }
-    st(msg || 'Conexión perdida. Reintentando…'); later(dial, 2500);
+    relay = !relay; // la otra vía necesita otra configuración de conexión: se crea de nuevo
+    st(msg || (relay ? 'Probando otra vía de conexión…' : 'Conexión perdida. Reintentando…')); later(connect, 1200);
   }
   function connect() {
     clearTimeout(retry);
     if (!window.Peer) { st('Sin conexión a internet. Recarga la página.'); return; }
     if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
     call = null;
-    const p = peer = new Peer(PEER_OPTS);
+    const p = peer = new Peer(relay ? PEER_RELAY : PEER_DIRECT);
     p.on('open', () => { if (p === peer && !call) dial(); });
     p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
     p.on('error', e => {
@@ -488,7 +494,7 @@ if (params.has('cam')) {
     if (!stream) { try { await getCam(); } catch (e) { stream = null; st('No se pudo abrir la cámara. Revisa los permisos.'); return; } }
     $('#pStart').classList.add('hidden'); $('#pFlip').classList.remove('hidden');
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
-    fails = 0; st('Conectando…'); connect();
+    fails = 0; relay = false; st('Conectando…'); connect();
   };
   $('#pFlip').onclick = async () => {
     const prev = facing; facing = facing === 'user' ? 'environment' : 'user';
@@ -507,6 +513,7 @@ if (params.has('cam')) {
   $$('.mt', el).forEach((m, t) => setColors(m, t));
   const st = (m, ok) => { $('#mConn').textContent = m; $('#mConn').classList.toggle('ok', !!ok); };
   let peer, conn, rt, lastData = 0, S = null, denied = false;
+  let relay = false; // vía en uso: se alterna directa / relevo en cada intento fallido
   function paint() {
     const s = S || {}, game = s.phase === 'game', live = !!(conn && conn.open);
     $$('.mt', el).forEach((m, t) => {
@@ -525,16 +532,21 @@ if (params.has('cam')) {
         : !game || ((c === 'ok' || c === 'fail' || c === 'pass') && !s.running));
     });
   }
-  function retry(msg) { if (denied) return; st(msg || 'Reconectando con la pantalla…'); clearTimeout(rt); rt = setTimeout(connect, 2500); paint(); }
+  function retry(msg) {
+    if (denied) return;
+    relay = !relay;
+    st(msg || (relay ? 'Probando otra vía de conexión…' : 'Reconectando con la pantalla…'));
+    clearTimeout(rt); rt = setTimeout(connect, 1500); paint();
+  }
   function connect() {
     clearTimeout(rt);
     if (!window.Peer) { rt = setTimeout(connect, 1000); return; }
     if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
     conn = null;
-    const p = peer = new Peer(PEER_OPTS);
+    const p = peer = new Peer(relay ? PEER_RELAY : PEER_DIRECT);
     p.on('open', () => {
       if (p !== peer) return;
-      const c = conn = p.connect(host, { reliable: true, metadata: { k: key } });
+      const c = conn = p.connect(relay ? host + '-r' : host, { reliable: true, metadata: { k: key } });
       c.on('open', () => { if (c !== conn) return; clearTimeout(rt); lastData = Date.now(); st('🟢 Conectado a la pantalla', true); paint(); });
       c.on('data', d => {
         if (c !== conn || !d) return; lastData = Date.now();
@@ -543,7 +555,7 @@ if (params.has('cam')) {
       });
       c.on('close', () => { if (c === conn) { conn = null; retry(); } });
       c.on('error', () => { if (c === conn) { conn = null; retry(); } });
-      rt = setTimeout(() => { if (c === conn && !c.open) retry(); }, 8000);
+      rt = setTimeout(() => { if (c === conn && !c.open) retry(); }, relay ? 9000 : 6000);
     });
     p.on('error', e => { if (p === peer) retry(e.type === 'peer-unavailable' ? 'No encuentro la pantalla. Abre la web en el ordenador de clase.' : ''); });
   }
@@ -1077,8 +1089,9 @@ function openMod() {
 }
 
 /* ---------- CÁMARA ---------- */
-let peer, peerId, camTeam = 0;
+let peer, peerR, peerId, camTeam = 0;
 const kicked = new Set();
+const devOf = call => (call.metadata && call.metadata.did) || call.peer; // el mismo móvil por cualquiera de las dos vías
 function showMedia(t) {
   const av = $('.avatar', sections[t]); if (!av) return;
   $$('video,img', av).forEach(e => e.remove());
@@ -1093,7 +1106,7 @@ function setMedia(t, m) {
   const old = media[t];
   if (old && old !== m) {
     if (old.call) { // el móvil sustituido no debe volver a colarse al reintentar
-      if (!(m && m.call && m.call.peer === old.call.peer)) kicked.add(old.call.peer);
+      if (!(m && m.call && devOf(m.call) === devOf(old.call))) kicked.add(devOf(old.call));
       try { old.call.close(); } catch {}
     }
     if (old.local && old.stream) old.stream.getTracks().forEach(x => x.stop());
@@ -1124,20 +1137,12 @@ function ensurePeer() {
   // el identificador se guarda para siempre: así el mando guardado en favoritos sigue valiendo otro día
   const saved = store.get('rosco.peer');
   peerId = peerId || (typeof saved === 'string' && saved) || newId();
-  peer = new Peer(peerId, PEER_OPTS);
-  peer.on('open', id => { peerId = id; idTries = 0; if (!tempId) store.set('rosco.peer', id); qrReady(); });
+  peer = new Peer(peerId, PEER_DIRECT);
+  peer.on('open', id => { peerId = id; idTries = 0; if (!tempId) store.set('rosco.peer', id); qrReady(); relayPeer(0); });
   const p = peer;
   peer.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
-  peer.on('connection', conn => { // un mando del moderador
-    if (!conn.metadata || conn.metadata.k !== modKey) {
-      conn.on('open', () => { try { conn.send({ denied: true }); } catch {} setTimeout(() => { try { conn.close(); } catch {} }, 800); });
-      return;
-    }
-    const bye = () => { mods.delete(conn); updMod(); };
-    conn.on('open', () => { mods.add(conn); updMod(); pushMod(true); });
-    conn.on('data', modCmd);
-    conn.on('close', bye); conn.on('error', bye);
-  });
+  peer.on('connection', onConn);
+  peer.on('call', onCall);
   peer.on('error', e => {
     if (e.type === 'unavailable-id') {
       // justo tras recargar el identificador puede seguir ocupado unos segundos: reintentar antes de usar uno provisional
@@ -1146,8 +1151,33 @@ function ensurePeer() {
     }
     else if (!$('#cam').classList.contains('hidden') && e.type !== 'peer-unavailable') $('#camStatus').textContent = 'Problema de conexión (' + e.type + ')';
   });
-  peer.on('call', call => {
-    if (kicked.has(call.peer)) { try { call.close(); } catch {} return; }
+}
+function relayPeer(n) { // segunda "puerta" de la pantalla, solo para quien no logra conectar directamente
+  if (peerR && !peerR.destroyed && peerR.id === peerId + '-r') return;
+  if (peerR && !peerR.destroyed) { try { peerR.destroy(); } catch {} }
+  const r = peerR = new Peer(peerId + '-r', PEER_RELAY);
+  r.on('disconnected', () => setTimeout(() => { if (r === peerR && !r.destroyed) { try { r.reconnect(); } catch {} } }, 2000));
+  r.on('connection', onConn);
+  r.on('call', onCall);
+  r.on('error', e => {
+    if (e.type !== 'unavailable-id' || r !== peerR) return;
+    try { r.destroy(); } catch {} peerR = null;
+    if (n < 5) setTimeout(() => relayPeer(n + 1), 2000);
+  });
+}
+function onConn(conn) { // un mando del moderador
+  if (!conn.metadata || conn.metadata.k !== modKey) {
+    conn.on('open', () => { try { conn.send({ denied: true }); } catch {} setTimeout(() => { try { conn.close(); } catch {} }, 800); });
+    return;
+  }
+  const bye = () => { mods.delete(conn); updMod(); };
+  conn.on('open', () => { mods.add(conn); updMod(); pushMod(true); });
+  conn.on('data', modCmd);
+  conn.on('close', bye); conn.on('error', bye);
+}
+function onCall(call) { // la cámara de un móvil
+  {
+    if (kicked.has(devOf(call))) { try { call.close(); } catch {} return; }
     const t = call.metadata && call.metadata.team === 1 ? 1 : 0;
     call.answer();
     // si el móvil desaparece (cierra la pestaña, se queda sin red), quitar la imagen congelada
@@ -1163,7 +1193,7 @@ function ensurePeer() {
       if (camTeam === t) $('#cam').classList.add('hidden');
     });
     call.on('close', () => { if (media[t] && media[t].call === call) { media[t] = null; showMedia(t); } });
-  });
+  }
 }
 function qrReady() {
   $('#camStatus').textContent = drawQR(camUrl(camTeam)) ? 'Esperando al móvil…' : 'No se pudo generar el QR (sin internet). Cierra y vuelve a intentarlo.';
