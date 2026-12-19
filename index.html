@@ -691,7 +691,7 @@ function save() { store.set('rosco.cfg', cfg); }
 $('#optAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
 $('#optSound').onchange = e => { cfg.sound = e.target.checked; save(); };
 $('#optDef').onchange = e => { cfg.showDef = e.target.checked; save(); };
-$('#optTts').onchange = e => { cfg.tts = e.target.checked; save(); if (cfg.tts) speak('Lectura en voz alta activada'); };
+$('#optTts').onchange = e => { cfg.tts = e.target.checked; save(); };
 $('#btnStart').onclick = () => {
   G = {
     phase: 'game', active: 0,
@@ -736,7 +736,7 @@ function startGame() {
     $('.avatar', sec).onclick = () => openCam(t);
     showMedia(t);
   });
-  lastRes = null; spokenKey = '';
+  lastRes = null; spokenKey = ''; preloadClips();
   show('game'); $('#end').classList.add('hidden'); render(true);
   // conectar ya con el servicio de cámara: así un móvil que estaba emitiendo vuelve solo tras recargar
   if (location.protocol.startsWith('http')) ensurePeer();
@@ -745,16 +745,31 @@ function startGame() {
 /* ---------- definición en pantalla y lectura en voz alta ---------- */
 let lastRes = null;   // último acierto/fallo, para mostrar la solución: {kind, l, s}
 let spokenKey = '';   // qué definición se ha leído ya
-function stopSpeak() { try { speechSynthesis.cancel(); } catch {} }
-function speak(txt) {
+// Cada definición tiene un audio grabado con voz natural (audio/<rosco>-<nn>.mp3, ver generar_audios.py).
+// Solo si el audio no carga se recurre a la voz del navegador, y únicamente si tiene una voz en español.
+const clips = {}; let curClip = null;
+function clipUrl(t, i) {
+  const tm = G && G.teams[t], r = tm && tm.rosco && roscoById(tm.rosco), q = r && item(t, i);
+  return q ? 'audio/' + r.id + '-' + String(r.items.indexOf(q)).padStart(2, '0') + '.mp3' : '';
+}
+function preloadClips() { // descargar por adelantado los audios de la partida para que suenen al instante
+  if (!G || !cfg.tts) return;
+  G.teams.forEach((tm, t) => tm.letters.forEach((_, i) => {
+    const u = clipUrl(t, i);
+    if (u && !clips[u]) { const a = new Audio(); a.preload = 'auto'; a.src = u; clips[u] = a; }
+  }));
+}
+function stopSpeak() {
+  if (curClip) { try { curClip.pause(); } catch {} curClip = null; }
+  try { speechSynthesis.cancel(); } catch {}
+}
+function speak(txt) { // voz del navegador: último recurso
   try {
-    const ss = speechSynthesis; ss.cancel();
+    const ss = speechSynthesis, vs = ss.getVoices().filter(v => /^es/i.test(v.lang));
+    const v = vs.find(x => /natural/i.test(x.name) && /es[-_]ES/i.test(x.lang)) || vs.find(x => /es[-_]ES/i.test(x.lang)) || vs[0];
+    if (!v) return; // sin voz en español es mejor callar que leer con acento inglés
     const u = new SpeechSynthesisUtterance(String(txt).replace(/[«»‘’“”]/g, ''));
-    u.lang = 'es-ES';
-    const vs = ss.getVoices().filter(v => /^es/i.test(v.lang));
-    const v = vs.find(x => /es[-_]ES/i.test(x.lang)) || vs[0];
-    if (v) u.voice = v;
-    ss.speak(u);
+    u.lang = v.lang; u.voice = v; ss.cancel(); ss.speak(u);
   } catch {}
 }
 try { speechSynthesis.getVoices(); } catch {} // algunos navegadores cargan las voces en diferido
@@ -762,7 +777,17 @@ function showingDef() { // la definición solo se enseña y se lee con el reloj 
   if (!G || G.phase !== 'game' || !running) return null;
   const tm = G.teams[G.active]; return done(tm) ? null : item(G.active, tm.cur);
 }
-function repeat() { const q = showingDef(); if (q) speak(q.d); }
+function sayDef() {
+  const q = showingDef(); if (!q) return;
+  stopSpeak();
+  const u = clipUrl(G.active, G.teams[G.active].cur), a = clips[u] || (clips[u] = new Audio(u));
+  curClip = a;
+  const fallback = () => { if (curClip === a) { curClip = null; speak(q.d); } };
+  a.onerror = fallback;
+  try { a.currentTime = 0; } catch {}
+  const p = a.play(); if (p && p.catch) p.catch(fallback);
+}
+function repeat() { sayDef(); }
 function renderQ() {
   const tm = G.teams[G.active], game = G.phase === 'game', q = showingDef();
   const r = tm.rosco && roscoById(tm.rosco);
@@ -778,7 +803,7 @@ function renderQ() {
   $('#btnRepeat').disabled = !q;
   $('#btnTts').classList.toggle('on', cfg.tts);
   const key = q ? G.active + ':' + tm.cur : '';
-  if (key !== spokenKey) { spokenKey = key; if (key && cfg.tts) speak(q.d); else stopSpeak(); }
+  if (key !== spokenKey) { spokenKey = key; if (key && cfg.tts) sayDef(); else stopSpeak(); }
 }
 
 const pending = tm => tm.status.some(s => s === 0);
@@ -941,7 +966,7 @@ $$('.act').forEach(b => b.onclick = () => act(b.dataset.act));
 $('#btnUndo').onclick = undo;
 $('#btnSwap').onclick = () => { if (G.phase !== 'game' || done(G.teams[1 - G.active])) return; snap(); G.active = 1 - G.active; running = false; render(true); };
 $('#btnSound').onclick = () => { cfg.sound = !cfg.sound; save(); render(); };
-$('#btnTts').onclick = () => { cfg.tts = !cfg.tts; save(); spokenKey = ''; if (!cfg.tts) stopSpeak(); render(); };
+$('#btnTts').onclick = () => { cfg.tts = !cfg.tts; save(); spokenKey = ''; if (!cfg.tts) stopSpeak(); preloadClips(); render(); };
 $('#btnRepeat').onclick = repeat;
 $('#btnMod').onclick = $('#btnModSetup').onclick = openMod;
 $('#modClose').onclick = () => $('#modq').classList.add('hidden');
