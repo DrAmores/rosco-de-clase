@@ -402,6 +402,17 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
+// Servidor intermedio (TURN): permite conectar móvil y ordenador aunque estén en redes distintas (móvil con datos).
+// Credencial del plan gratuito de Metered (500 MB/mes); es visible a propósito, solo da acceso al reenvío de tráfico.
+const RELAY = { username: '0826b43c71cba8fc1c1bf01c', credential: 'nGyePO3pfSFt7uqg' };
+const PEER_OPTS = { config: { iceServers: [
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'turn:global.relay.metered.ca:80', ...RELAY },
+  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', ...RELAY },
+  { urls: 'turn:global.relay.metered.ca:443', ...RELAY },
+  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...RELAY }
+] } };
 function setColors(el, t) { el.style.setProperty('--c1', COLORS[t][0]); el.style.setProperty('--c2', COLORS[t][1]); }
 
 /* =====================================================================
@@ -415,7 +426,7 @@ if (params.has('cam')) {
   let stream, peer, call, facing = 'user', retry;
   async function getCam() {
     if (stream) stream.getTracks().forEach(t => t.stop());
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 720 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 20 } } });
     $('#pv').srcObject = stream;
     $('#pv').style.transform = facing === 'user' ? 'scaleX(-1)' : '';
   }
@@ -433,12 +444,22 @@ if (params.has('cam')) {
     pc.addEventListener('iceconnectionstatechange', () => {
       if (c !== call) return; // llamada antigua: ignorar
       const s = pc.iceConnectionState;
-      if (s === 'connected' || s === 'completed') { fails = 0; clearTimeout(retry); st('🔴 ¡Estás en directo!'); }
+      if (s === 'connected' || s === 'completed') { fails = 0; clearTimeout(retry); st('🔴 ¡Estás en directo!'); slim(pc); }
       else if (s === 'disconnected') st('Conexión inestable…');
       else if (s === 'failed' || s === 'closed') lost();
     });
     c.on('close', () => { if (c === call) lost(); });
     later(() => { if (c === call) lost(); }, 8000); // si no conecta en 8 s, reintentar
+  }
+  function slim(pc) { // el vídeo se ve en un círculo pequeño: limitar el caudal ahorra datos del servidor intermedio
+    try {
+      pc.getSenders().forEach(s => {
+        if (!s.track || s.track.kind !== 'video') return;
+        const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = 220000;
+        s.setParameters(p).catch(() => {});
+      });
+    } catch {}
   }
   function lost(msg) {
     if (call) { const old = call; call = null; try { old.close(); } catch {} }
@@ -454,7 +475,7 @@ if (params.has('cam')) {
     if (!window.Peer) { st('Sin conexión a internet. Recarga la página.'); return; }
     if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
     call = null;
-    const p = peer = new Peer();
+    const p = peer = new Peer(PEER_OPTS);
     p.on('open', () => { if (p === peer && !call) dial(); });
     p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
     p.on('error', e => {
@@ -510,7 +531,7 @@ if (params.has('cam')) {
     if (!window.Peer) { rt = setTimeout(connect, 1000); return; }
     if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
     conn = null;
-    const p = peer = new Peer();
+    const p = peer = new Peer(PEER_OPTS);
     p.on('open', () => {
       if (p !== peer) return;
       const c = conn = p.connect(host, { reliable: true, metadata: { k: key } });
@@ -1103,7 +1124,7 @@ function ensurePeer() {
   // el identificador se guarda para siempre: así el mando guardado en favoritos sigue valiendo otro día
   const saved = store.get('rosco.peer');
   peerId = peerId || (typeof saved === 'string' && saved) || newId();
-  peer = new Peer(peerId);
+  peer = new Peer(peerId, PEER_OPTS);
   peer.on('open', id => { peerId = id; idTries = 0; if (!tempId) store.set('rosco.peer', id); qrReady(); });
   const p = peer;
   peer.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
