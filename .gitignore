@@ -1,0 +1,5 @@
+# El documento con las preguntas y soluciones no se publica
+*.docx
+*.doc
+*.pdf
+~$*

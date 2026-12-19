@@ -193,6 +193,56 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
 .finals b{font-size:54px;line-height:1}
 #confetti{position:fixed;inset:0;z-index:60;pointer-events:none}
 
+/* ---------- ROSCOS PREPARADOS ---------- */
+.quick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;color:var(--mute)}
+select.pick{font-family:inherit;font-size:17px;font-weight:600;color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--line);
+  border-radius:14px;padding:10px 14px;outline:none;flex:1;min-width:200px}
+select.pick option,select.pick optgroup{background:#1d1348;color:#fff}
+.card.locked .abc button{pointer-events:none}
+.card.locked .abc button:not(.on){opacity:.3}
+.card.locked [data-a]{display:none}
+.badge{font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff}
+.warn{color:var(--fail)!important;font-size:14px;font-weight:600}
+.tool.on{background:rgba(39,209,124,.3);border-color:var(--ok)}
+#qrMod{background:#fff;border-radius:18px;padding:12px;width:260px;height:260px;margin:12px auto;display:block}
+
+/* definición de la letra en juego */
+#qbar{display:none;align-items:center;gap:1.4vw;min-height:10vh;margin:0 4vw .6vh;padding:1vh 1.6vw;border-radius:2.4vh;
+  background:rgba(0,0,0,.38);border:1px solid var(--line);border-left:.8vh solid var(--c1)}
+#game.hasq #qbar{display:flex}
+#game.hasq .team{--S:min(43vw,49vh)}
+#qL{flex:none;width:7vh;height:7vh;border-radius:30%;display:grid;place-items:center;font-size:4vh;font-weight:700;
+  background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff}
+#qT{flex:1;font-size:3vh;line-height:1.2;font-weight:500}
+#qT.dim{color:var(--mute);font-size:2.4vh}
+#qP{flex:none;font-size:2.2vh;font-weight:700;padding:.8vh 1.4vh;border-radius:1.4vh;max-width:26vw}
+#qP.ok{background:rgba(39,209,124,.18);color:var(--ok);border:1px solid var(--ok)}
+#qP.fail{background:rgba(255,146,38,.18);color:var(--fail);border:1px solid var(--fail)}
+
+/* ---------- MANDO DEL MODERADOR (móvil) ---------- */
+#mod{padding:14px;gap:12px;overflow:auto}
+#mConn{text-align:center;font-size:14px;color:var(--mute);font-weight:600}
+#mConn.ok{color:var(--ok)}
+.mteams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt{border-radius:16px;padding:8px 12px;background:var(--glass);border:2px solid transparent;opacity:.55}
+.mt.on{border-color:var(--c1);opacity:1}
+.mt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c1)}
+.mt span,.mt i{font-size:22px;font-weight:700;font-style:normal;font-variant-numeric:tabular-nums}
+.mt i{float:right}
+.mq{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center;background:var(--glass);border:1px solid var(--line);
+  border-radius:20px;padding:16px;min-height:210px}
+#mHead{display:flex;align-items:center;gap:12px}
+#mLetter{width:56px;height:56px;border-radius:30%;display:grid;place-items:center;font-size:32px;font-weight:700;background:#fff;color:#1a1040;flex:none}
+#mRosco{color:var(--mute);font-size:15px;font-weight:600}
+#mDef{font-size:20px;line-height:1.3}
+#mSol{font-size:30px;font-weight:700;color:var(--ok);padding:10px 14px;border-radius:14px;background:rgba(39,209,124,.14);border:1px solid var(--ok);text-align:center}
+.mbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.mbtns button{height:68px;border-radius:18px;font-size:19px;font-weight:700;color:#fff;padding:0;justify-content:center;
+  box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#mPlay{grid-column:1/-1;height:62px;background:linear-gradient(120deg,#ff4d8d,#8b7bff 55%,#2fd6ff)}
+.mrow{display:flex;gap:8px}
+.mrow button{flex:1;padding:12px 6px}
+
 /* ---------- MÓVIL (cámara) ---------- */
 #phone{align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;overflow:auto}
 #phone .logo{font-size:26px}
@@ -208,18 +258,22 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
 <!-- ====== PREPARACIÓN ====== -->
 <div id="setup" class="screen hidden">
   <div class="logo"><span class="ring"></span>El Rosco de Clase</div>
-  <div class="sub">Elige las 20 letras de cada equipo y… ¡a jugar!</div>
+  <div class="sub">Elige un rosco preparado o las 20 letras de cada equipo y… ¡a jugar!</div>
+  <div class="quick" id="quick"></div>
   <div class="cards" id="cards"></div>
   <div class="opts">
+    <label><input type="checkbox" id="optDef"> Mostrar la definición en pantalla</label>
+    <label><input type="checkbox" id="optTts"> Leer la definición en voz alta</label>
     <label><input type="checkbox" id="optAuto"> Arrancar el reloj automáticamente al cambiar de turno</label>
     <label><input type="checkbox" id="optSound"> Efectos de sonido</label>
   </div>
   <div class="row" style="justify-content:center;margin:0">
     <button class="go" id="btnStart">▶ Empezar partida</button>
     <button class="chip hidden" id="btnResume">Continuar la partida anterior</button>
+    <button class="chip" id="btnModSetup">📱 Mando del moderador</button>
   </div>
   <div class="keys">
-    <kbd>Espacio</kbd> iniciar / parar el tiempo · <kbd>A</kbd> acierto · <kbd>F</kbd> fallo · <kbd>P</kbd> paso · <kbd>Z</kbd> deshacer<br>
+    <kbd>Espacio</kbd> iniciar / parar el tiempo · <kbd>A</kbd> acierto · <kbd>F</kbd> fallo · <kbd>P</kbd> paso · <kbd>Z</kbd> deshacer · <kbd>R</kbd> repetir lectura<br>
     Clic en una letra para corregirla · Clic en el centro del rosco para poner la cámara
   </div>
 </div>
@@ -231,6 +285,10 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
     <div class="vs">VS</div>
     <section class="team" data-t="1"></section>
   </div>
+  <div id="qbar">
+    <div id="qL"></div><div id="qT"></div><div id="qP" class="hidden"></div>
+    <button class="tool" id="btnRepeat" title="Repetir la lectura (R)">🔁</button>
+  </div>
   <div class="controls">
     <button class="tool" id="btnUndo" title="Deshacer (Z)">↶</button>
     <button class="tool" id="btnSwap" title="Cambiar el turno manualmente">⇄</button>
@@ -239,6 +297,8 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
     <button class="act fail" data-act="fail">✗ Fallo <kbd>F</kbd></button>
     <button class="act pass" data-act="pass">↷ Paso <kbd>P</kbd></button>
     <span class="sep"></span>
+    <button class="tool" id="btnTts" title="Leer la definición en voz alta">🗣</button>
+    <button class="tool" id="btnMod" title="Mando del moderador">📱</button>
     <button class="tool" id="btnSound" title="Sonido">🔊</button>
     <button class="tool" id="btnFull" title="Pantalla completa">⛶</button>
     <button class="tool" id="btnExit" title="Volver a la preparación">⚙</button>
@@ -276,6 +336,43 @@ kbd{font-family:inherit;background:rgba(255,255,255,.12);border:1px solid var(--
       <button class="chip" id="camClose">Cerrar</button>
     </div>
     <input type="file" id="fileIn" accept="image/*" class="hidden">
+  </div>
+</div>
+
+<!-- ====== QR DEL MANDO (modal en el ordenador) ====== -->
+<div id="modq" class="overlay hidden">
+  <div class="modal">
+    <h3>📱 Mando del moderador</h3>
+    <p>Escanea este código con tu móvil o tablet: verás la definición, la solución y los botones para llevar la partida.</p>
+    <canvas id="qrMod" width="520" height="520"></canvas>
+    <p id="modStatus" style="font-weight:600;color:var(--ink)"></p>
+    <p class="warn">Quien escanee este código verá las soluciones: enlázalo antes de proyectar. Puedes guardar la página en los favoritos del móvil para no escanearlo cada día.</p>
+    <div class="btns"><button class="chip" id="modClose">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- ====== MANDO DEL MODERADOR (móvil) ====== -->
+<div id="mod" class="screen hidden">
+  <div id="mConn">Conectando con la pantalla…</div>
+  <div class="mteams">
+    <div class="mt"><b></b><span></span><i></i></div>
+    <div class="mt"><b></b><span></span><i></i></div>
+  </div>
+  <div class="mq">
+    <div id="mHead"><div id="mLetter">·</div><div id="mRosco"></div></div>
+    <div id="mDef"></div>
+    <div id="mSol" class="hidden"></div>
+  </div>
+  <div class="mbtns">
+    <button id="mPlay" data-c="toggle">▶ Iniciar tiempo</button>
+    <button class="act ok" data-c="ok">✓ Acierto</button>
+    <button class="act fail" data-c="fail">✗ Fallo</button>
+    <button class="act pass" data-c="pass">↷ Paso</button>
+  </div>
+  <div class="mrow">
+    <button class="chip" data-c="undo">↶ Deshacer</button>
+    <button class="chip" data-c="swap">⇄ Turno</button>
+    <button class="chip" data-c="repeat">🔁 Repetir</button>
   </div>
 </div>
 
@@ -379,22 +476,102 @@ if (params.has('cam')) {
     const sender = call && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
     if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
   };
+} else if (params.has('mod')) {
+
+/* =====================================================================
+   MODO MANDO: el móvil de la profesora ve la solución y lleva la partida
+   ===================================================================== */
+  const host = params.get('mod'), key = params.get('k') || '';
+  const el = $('#mod'); el.classList.remove('hidden');
+  $$('.mt', el).forEach((m, t) => setColors(m, t));
+  const st = (m, ok) => { $('#mConn').textContent = m; $('#mConn').classList.toggle('ok', !!ok); };
+  let peer, conn, rt, lastData = 0, S = null, denied = false;
+  function paint() {
+    const s = S || {}, game = s.phase === 'game', live = !!(conn && conn.open);
+    $$('.mt', el).forEach((m, t) => {
+      const tm = s.teams && s.teams[t]; m.classList.toggle('on', game && s.active === t);
+      m.children[0].textContent = tm ? tm.name : '—'; m.children[1].textContent = tm ? tm.time : ''; m.children[2].textContent = tm ? tm.score : '';
+    });
+    $('#mLetter').textContent = game ? s.letter : '·';
+    $('#mRosco').textContent = !s.phase ? '' : s.phase === 'setup' ? 'Esperando a que empiece la partida' : s.phase === 'end' ? 'Partida terminada'
+      : s.teams[s.active].name + (s.rosco ? ' · ' + s.rosco : '');
+    $('#mDef').textContent = game ? (s.def || 'Letras a mano: no hay definición guardada.') : '';
+    $('#mSol').textContent = s.sol || ''; $('#mSol').classList.toggle('hidden', !(game && s.sol));
+    $('#mPlay').textContent = s.running ? '❚❚ Parar tiempo' : '▶ Iniciar tiempo';
+    $$('[data-c]', el).forEach(b => {
+      const c = b.dataset.c;
+      b.disabled = !live || (c === 'undo' ? !s.canUndo : c === 'repeat' ? !(game && s.running && s.def)
+        : !game || ((c === 'ok' || c === 'fail' || c === 'pass') && !s.running));
+    });
+  }
+  function retry(msg) { if (denied) return; st(msg || 'Reconectando con la pantalla…'); clearTimeout(rt); rt = setTimeout(connect, 2500); paint(); }
+  function connect() {
+    clearTimeout(rt);
+    if (!window.Peer) { rt = setTimeout(connect, 1000); return; }
+    if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
+    conn = null;
+    const p = peer = new Peer();
+    p.on('open', () => {
+      if (p !== peer) return;
+      const c = conn = p.connect(host, { reliable: true, metadata: { k: key } });
+      c.on('open', () => { if (c !== conn) return; clearTimeout(rt); lastData = Date.now(); st('🟢 Conectado a la pantalla', true); paint(); });
+      c.on('data', d => {
+        if (c !== conn || !d) return; lastData = Date.now();
+        if (d.denied) { denied = true; clearTimeout(rt); st('Enlace no válido. Vuelve a escanear el código del mando.'); S = null; paint(); return; }
+        S = d; paint();
+      });
+      c.on('close', () => { if (c === conn) { conn = null; retry(); } });
+      c.on('error', () => { if (c === conn) { conn = null; retry(); } });
+      rt = setTimeout(() => { if (c === conn && !c.open) retry(); }, 8000);
+    });
+    p.on('error', e => { if (p === peer) retry(e.type === 'peer-unavailable' ? 'No encuentro la pantalla. Abre la web en el ordenador de clase.' : ''); });
+  }
+  // la pantalla envía su estado cada pocos segundos: si deja de llegar, reconectar
+  setInterval(() => { if (conn && conn.open && Date.now() - lastData > 10000) { conn = null; retry(); } }, 3000);
+  el.addEventListener('click', e => {
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+    const b = e.target.closest('[data-c]'); if (!b || b.disabled || !conn || !conn.open) return;
+    try { conn.send({ cmd: b.dataset.c }); navigator.vibrate && navigator.vibrate(25); } catch {}
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !(conn && conn.open)) retry(); });
+  paint(); connect();
+
 } else {
 
 /* =====================================================================
    MODO PANTALLA (ordenador de clase)
    ===================================================================== */
+// Roscos preparados por la profesora. Se generan con empaquetar_roscos.py a partir del documento Word
+// y van ofuscados para que las soluciones no se lean a simple vista.
+const PACK = 'KRRRCgtQVVFSXV9eUU9NHhkfQVVQXl2h1ZDv4FFBsNVTJjw9TV9BARMCFkFVUD0cEAwdT0JBQ1AGBwYCAU1JOBRQA1FZTTNNX0ELUFVRJgICBhYZDlIfHBFPM1VTEw4eDhERDlIeBgZPFxcDEQoBDlMWARNPEBYOHgYXAgtSAFMADgAOEBcKAKzeEBsbDBJDCxcDUxAaARsSDRsbGRxNTV5NAEFVUC4XCQoGBgUMTQ9DCEEDUFVRIU1eTRdBVVAqHhMGFxUSQx8dHVMhVVIbFhsbHU8CFgpSDAYGAQYOUw8OUhkaBw5SCxZDGhwOUxMKABwcDQ5cTV9BHFBVUSEGHQgBAgmxwhJBEl4UUQ9NSE0wQUNQC1FZTTcCAwoKCA5TEwAATzBZTxwOAREOEQaw0AFSDQEGGRdPFwZPFAYQAAax3B1NTV5NAEFVUCwGBgEGAFEeQwlNH0FVUCtRT00WTUlBKh8fGgYVE08DDB1SK0lDDB0BBQYdAQ4QCqzBAVMGAQYdFkMLHRxTDE8frNIQTwIKARAAHA4AQwBSHxYRHB0BEgkKAUFRT00BTUlBKxus0g8AFQBRHkMJTR9BVVAqUU9NFk1JQSofHxoGFRNPAwwdUipJQwwdARkWAQYAUwcKUhkWERwdHFMSGhdPFQwdHw5TFgETTwYNBhYOF0MLFwEHEQBSCxZDGhxPAwwKHw5dQUNQHFFZTTccBxEAFA5RHkMJTR9BVVApUU9NFk1JQSofHxoGFRNPAwwdUilJQx0XAxIXAFINAQYZF08CFgpSHAYGAxdPBwYdHwYdAh1SDBwNTwcBEkMCHR0SDwoYDlMaTxEaCgwcUh8WERwdARIJCgFPAxYKFgodQxwXHVMCARsCEg8KAUFRT00BTUlBKbHOERYDE00OTxRQA1FZTTVNX0ELUFVRJgICBhYZDlIfHBFPNVVTBwYBGxoNCAcKUwYBBh0WQwITHBAWAxsBHEMWUgkWDgocBh0MQVBDURBNSE00oMYcCgEMTQ9DCEEDUFVRK01eTRdBVVAqHhMGFxUSQx8dHVMrVVIKHQAaFwEHEQBSCxZDCx0cUxUAEQ4fBhxSHgYGTwIKARcKHAoQBgFSDlMQrN8DEgEOAU8XChwGBh0XDgFBUU9NAU1JQScbDgcMTQ9DCEEDUFVRKk1eTRdBVVAqHhMGFxUSQx8dHVMqVVIfEg8OEB0SQx4HClMGFwIdFhAOUhodAk8XAhwABrHcHU9PBwESQx0XDhAABrHcHUMAUhodQxwTAwYHAFIMHA4AUo3z+yoLjfP6QVBDURBNSE06DRsXHRkGDBEGsNABUBJfGE0eTUlBJVBDUQdNSE02Dh8bCgkCTwIAAUMlSE8AChwGCh4CTxYKUwYcER0aFxoADlMSGhdPBhcGHgYJAk8BBhQNAAFPHEMLGw0GCQABTwMCHRNPAQYfAAoABgEGDgFDHxMDEgEdExxTDE8bCxYCHF5PEAwCHU8fDBxSChQKHxEGHBBBUENREE1ITTkGHR0IH6DCFAYQDE0PQwhBA1BVUS9NXk0XQVVQKh4TBhcVEkMfHR1TL1VSARIRHRMMGqDcHE8HEQ4WBhAKABwOH0MeBwpTDgoIDB8CTxcDFg4KHBscEE8AChIPCgFPCkMJEwEHoM4BGxoAAAFBUU9NAU1JQSMXFhYNCxNNDk8UUANRWU08TV9BC1BVUSYCAgYWGQ5SHxwRTzxVUxUACE8CFgpSDAYGAQYOUw8AAU8bBgwaAABDCxdPBg0OUgESER0TDBqg3BxBUU9NAU1JQSETHQECCx0dUR5DCU0fQVVQrOJBQ1ALUVlNMQAdFwYXARZDAxNPsPJVUgMWAAwbrMANTx1PHgwdEwMWCQ5SHgYGTwEKUxMaFwsWQwoKGwECCgBPFwZPBwFTEQoeDgcMQVBDURBNSE02DRwXrMICAQgOUR5DCU0fQVVQIFFPTRZNSUEqHx8aBhUTTwMMHVIgSUMaHAYXAgtSCAECAhMbGgAOHk8CFgpSCgsTHRccEkMaHA5TCgsXDlMaTwEKUwwdFQ4dChUTTx0MHR8OHw4KHBsWQw4eHRYHChYAAUMLF08GDU8ECgEBAFxNX0EcUFVRLB0TDBqg3BxNDk8UUANRWU0iTV9BC1BVUSYCAgYWGQ5SHxwRTyJVUxMOHg4REQ5SHgYGTwIaFgcKUhwGEBsbGwYKHVIOUxYBUhwGEBsTAQcKGR1BUU9NAU1JQT8AAB0MAhAdFkESXhRRD01ITSFBQ1ALUVlNNwIDCgoIDlMTAABPIVlPAAoDBhsbDBqg3BxPHEMcFwIWCQ4cFRJDCxdPAAwBGwscEE8TA1MFBhwOH0MLF08XDBxSAFMOrNMcUxUKABwcEEFQQ1EQTUhNIQoCE00OTxRQA1FZTSFNX0ELUFVRJgICBhYZDlIfHBFPIVVTBRocDBqg3BxPAAoBBqzSABsbDBJDHgcKUxAaFwMWQwYcCxoADgBPFwZPAxoaoMYcTxxDCxdPAhas208ABk8WBhAGTxMDFAxPFwFTDw5SAAECDBuswA1BUENREE1ITSAWBRcbHEESXhRRD01ITSdBQ1ALUVlNNwIDCgoIDlMTAABPJ1lPFazaDQoAAFMPBgYKAQIdGwBTAAAcDBYBBhYAUxMOAA5TEAoATwEGHwAKAAYBBg4XDE8TAQcGTwcBUxOsyA0fCgwdQVFPTQFNSUE7Fw4HEQBQEl8YTR5NSUE5UENRB01ITTYOHxsKCQJPAgABQzlITwMCAxMNAQJPAxoWQwoKHwEGHBNPBg0OUg4QAAax3B1PTwcBUwYcBg4XDE8dTwYNTwIdHAAKAQBdQUNQHFFZTSQKAQEAUBJfGE0eTUlBN1BDUQdNSE0wDAEGBhYNClIDEkM3SE8QDAEYGh0XAFIAAQQOHAYJAgsdTxcGTxcBBg0MGw4XDBxSHgYGTwYdEg0cHwYHBk8HAVMOChwcEgkKUgwcDU8BCh0XBhYAUwAAHx8fBhsdQVFPTQFNSUE7FxcHDE0PMg5PFFAGF0FVUF5BTl1QQ1EPGR5NSUFeXK3Jge/hXV2h1VIqICxNXk0dAgIXTUlBPR0cEAxPQE1fQQYGCh4QTUg0CEEDUFVRIk1eTRdBVVAqHhMGFxUSQx8dHVMiVVIfEg8OEB0SQx4HClMCDB0CAwKsww5TAgNSHAYQGxMBBwoZHU8WDU8XA1MGBRcCAw8ASE82D08RABALClBDURBNSE0yERuxwhAWAx1NDk8UUANRWU0wTV9BC1BVUSYCAgYWGQ5SDBwNTzBVUzMKABwcDQ5SHgYGTxoOEQ8OUgscEE8eCh0EGhMcUU9NAU1JQS0bAxoNCLHTFkESXhRRD01ITTBBQ1ALUVlNNwIDCgoIDlMTAABPMFlPFAYUFh0TTx8KGxcdEhEGE08SEhqxwlMTHRccFg0bF1VTMBoTGRZDDB0CHEMKHk8SDwgdC7DQAVxNX0EcUFVRIAAfHxIRDhEGsNABUBJfGE0eTUlBK1BDUQdNSE02Dh8bCgkCTwIAAUMrSE8HCh8dTxcGTwYKCxcAUh4GBk8XFwMPBhEOUw8OAU8QFg4eBhcCCxccUwxPEQ4BAgwGCgGgwgEbGgAOAU8XBk8TAxQMQVBDURBNSE03BhwRHRoTDBuswA1ND0MIQQNQVVEmTV5NF0FVUCoeEwYXFRJDHx0dUyZVUh8SDw4QHRJDDAcWEkMcscIfAg0TTweg3BwGEAJPFxxTDw5SDh0XCgIKHaDVHhsaDg5cTV9BHFBVUSYcFh2w2QUHAxJBEl4UUQ9NSE01QUNQC1FZTTcCAwoKCA5TEwAATzVZTxEAHQkaHBscQwsXTwMCAxMNAQIcUh4GBk8RAB4TDgAbFg1PBwESQwIbHB4CTwAOsM4VUhwcDU8WClMPDlICGhACE43zxU1eTQBBVVApEg4GHgYSQRJeFFEPTUhNNEFDUAtRWU03AgMKCggOUxMAAE80WU8UAAEODlIBHEMfFx0ADAETA1MHCh5PBQYdEABJQwwdAhoGARYAUU9NAU1JQSgXHQYNCxsAUR5DCU0fQVVQJ1FPTRZNSUEqHx8aBhUTTwMMHVInSUMJGwgGEQ5SAxoXCgAOAQoOUh4GBk8RAB0QBgEbFkMKHE8WGw4VCgECHVIaHQJPGwsWAk8dTwYNDlIdFgIDGwsSB0FQQ1EQTUhNOwofscYBAQAeClEeQwlNH0FVUCZRT00WTUlBKh8fGgYVE08DDB1SJklDOxsKHhMAUhkWEQ0TA1MSGhdPAAZPBxwSQx8THRJDBhwLGgAOAE8GDQ5SAAEHChxVUyAOHgMSQUNQHFFZTTsCAwYdExsaFQBQEl8YTR5NSUEkUENRB01ITTAMAQYGFg0KUgMSQyRITx8GARUaEkMHEw0fAgsTTxYNTxcDUzMOscIAQzkTHBAMTwtPCQwBExxTEx2x3AsKAhMcXUFDUBxRWU03GgAICgAOUR5DCU0fQVVQI1FPTRZNSUEqHx8aBhUTTwMMHVIjSUMnExZTFgFSDBwOHx4KHgYBBgBTAAYADAYNHAYOHQAGEwNTEhoXTxoNCxsMEkMaHE8AChsbAFMaTxccUwYDkO/VQUNQHFFZTTEsP0ESXhRRD01ITT5BQ1ALUVlNNwIDCgoIDlMTAABPPllPAAoQFh0BAFMPBgYKAQIdGwBTEhoXTxoHChwbGgUGEQ5TFgETTwEGDh4GFwILUgwcDU8dGwECTwIAAUMaHA5TEAofChkCAQgOXUFDUBxRWU0/CgegzhQAAQJND0MIQQNQVVEtTV5NF0FVUCoeEwYXFRJDHx0dUy1VUgESER0TDBqg3BxPFhsbFwEAAk8XAVMTHR0cEk9PHAABDg4eAhYNGxdPEAwBUh8WERwdARIJCgFPCkMaHA5TFx0TAhJDCxccEhEdHQMfAgsTQVFPTQFNSUEhHRkWDw5QEl8YTR5NSUEgUENRB01ITTYOHxsKCQJPAgABQyBITwMCAxMNAQJPAxoWQwYfBgcCTx1PAQYfAAAXFgwXTwYNTwEAHQoLHUNTAAAfAFOhxB8GEhatyU8cQ63ZGxoAQgYOEKHUXE1fQRxQVVEsAR0CEhcAAgoKAk0PQwhBA1BVUTNNXk0XQVVQKh4TBhcVEkMfHR1TM1VSDBwOHx0cGgAGsdwdQwMbGxYRDgAGEkMeBwpTBhcCHRYQDlIGFwYOAU8cQwofABAKABwKAEMWUhwGBgMXTxwRCBMBGhkOABwWQwocTwUGHQEAAE1NXk0AQVVQPxwGAhNNDk8UUANRWU0gTV9BC1BVUSYCAgYWGQ5SHxwRTyBVUy6s0xxTFQ4eClMTrNMFEhEAUgodQwITARxDHgcKUwAGFwEHDE8EAB8CARYAUwYcUhodge/UTV9BHFBVUTEKFB2wwgFQEl8YTR5NSUE8UENRB01ITTYOHxsKCQJPAgABQzxITwMCAxMNAQJPAxoWQxsbCh0GTwcBUxAGFQEaBQYRDhcMTxsIBgIDUgBTDhoLTwMCHRcMGgcAUg4fQwsXTxwXHRNBUU9NAU1JQTwbAbDQARsCHEESXhRRD01ITSdBQ1ALUVlNNwIDCgoIDlMTAABPJ1lPBwEaBw4WTxAMAgcBGgAOBgYFAk8UAAEODhYOUxMAAE8WDRocDBoCCx0cUxEKHg4QCgAcDhcMHFIWUwAAHE8ABgEGBhcMTxUDHAEOHkFRT00BTUlBOxcXBwxND0MIQQNQVVE1TV5NF0FVUCoeEwYXFRJDHx0dUzVVUgwSBw5SGh0CTxYKUw8OAU8foMIcChIQTxYKUxYBUh8cBgITQVFPTQFNSUE5Fx0ADE0PQwhBA1BVUTRNXk0XQVVQLBwNGxsKHQZPHg5TNFVSDBwNBQcBBwxPFgpTE6zTCBoNDgFPCkMdFwwGERwdHFMCDBEKAAoNHgoAQw5SGwECGbHGAEMLF08aDRsXHR0GG1xNX0EcUFVRNAoQTQ4+El4UUQoLUFVRUFtfXlFPTR4ZH0FVUFxdodWQ7+BXQbDVUyY8PU1fQQETAhZBVVA9HBAMHU9CQUNQBgcGAgFNSTgUUANRWU0zTV9BC1BVUSYCAgYWGQ5SHxwRTzNVUxEKERoBEABSAxoXCgAOAQoAUh4GBk8ACgMKGxdPBg0OUgBTFQ4ABhIQTwIOHwINAA4AQw4eTxAMAhsKHRkAUgsWQxkXHQAMHFIAUwYBBwEQCg4WAABDDB0BAAYMBxsaFQABQVFPTQFNSUEuHKzSBQAADlEeQwlNH0FVUC1RT00WTUlBKh8fGgYVE08DDB1SLUlDHgcKUxcGFwEWQwsdHFMQrN8DEgEOAU1fQRxQVVEhBgGs3g8OEABRHkMJTR9BVVAsUU9NFk1JQSofHxoGFRNPAwwdUixJQwkHARAKrMEBUxAGHBuwwgwGBhACTwMaFkMMHQIDDwoGDlMMTwIdFgAGAQ5TBgNSHBoEARsJGgAOFgBTBwpSGh1DGRcdEQxDUhodQw4WBRYXBgQAUwxPBwFTEBoBGxINGxsZHE1NXk0AQVVQLBwOHx4KHgYBBgBRHkMJTR9BVVArUU9NFk1JQSofHxoGFRNPAwwdUitJQx8TAxIBHRNPAhYKUg4QDAICDrDSDlIOH0McBxwHAgEGBgUMTwtPHwxPAh0WEAocGxJDAFILFhcKAAIaDQ5cTV9BHFBVUScKBgoBDgYcDh0XClASXxhNHk1JQSpQQ1EHTUhNNg4fGwoJAk8CAAFDKkhPIAZPFgYQBk8WCh9DHAcFFhcAUgwGAgEWAFMNAFIKABes008DEQoBCh0XClIKHUMDE08cEQ4RBrDQAVxNX0EcUFVRJgOxwgMXBhEAUR5DCU0fQVVQKVFPTRZNSUEqHx8aBhUTTwMMHVIpSUM8BxwHAgEGBgUMTwMaFkMcF08BBgkbCgEGTxNPEg8IHU8QFg4cCxxDAR1PFhBPAAoSD08BBh0MTxQGEBcGEQYcTU1eTQBBVVApGgAMG6zADU0PQwhBA1BVUSRNXk0XQVVQKh4TBhcVEkMfHR1TJFVSCRwRAhNPHQxPAgoBEAAcDh9DCxcDUxUKAA0cQxsXHR4KARMLEkMBHR0eAgMfCh0XClIKHUOt2UISDQsdrchDAFKt2E4GFwEXDK3JQVFPTQFNSUEoFx0GDQsbAFEeQwlNH0FVUCdRT00WTUlBKh8fGgYVE08DDB1SJ0lDHRcMBhEcHU8fChsXHRIRBh1PAhYKUg4fFwoADlMGA1IAAQcKHE8bAg0bGwYCA1ILFkMDExxTEw4eDhERDgFPFg1PBwESQwAADhAKrMEBXUFDUBxRWU06BgOgxgANEhcAHE0OTxRQA1FZTTtNX0ELUFVRJgICBhYZDlIfHBFPO1VTJQAAAhJDGRcdEQIDUh4GBk8TDBIBDlIKHUMuIE82MU87PVFPTQFNSUEmHAkaDQYGBgUMTQ9DCEEDUFVRKU1eTRdBVVAqHhMGFxUSQx8dHVMpVVINAQYZF08QDAICAAAKDBuswA1PHqzeEQYRDlMOChYGFhUOHk8WDU8fAAmgzgAOEQZPAxoWQw4CDgEGDBdPEg9PFAYdAgNSCxZDDh4IBg0OAU8eDA4KDhkCHFxNX0EcUFVRKQ4ADBsCTQ9DCEEDUFVRKE1eTRdBVVAsHA0bGwodBk8eDlMoVVIMHA4fHRwaAAax3B1DHx2s2hcGEQ5TCQ4CAB0GHBNPBxEOFgYQCgAcDh9DCxdPBxEKAU8FBh0BAABNTV5NAEFVUCcSCgQHTQ5PFFADUVlNPk1fQQtQVVEmAgIGFhkOUh8cEU8+VVMWHB1PFwZPsMQfBq3JTxxDrdkDFhCtyU8QDAIdTxAMAgIDFg4KHBscQwsbHRYAGx1DUwYBUgMGBA4ATxcGT7DEHwytyUNTocQeDrHYQ1Kt2A8AAa3IQwBSrdgPDgGtyE1NXk0AQVVQIxagwgECHEESXhRRD01ITT5BQ1ALUVlNNwIDCgoIDlMTAABPPllPFAYUFh0TTwEGG7HcAQoME08CFgpSBhcGAQYGFQoME08GDU8XAxYOChwbHEMMHQFTDBsAAFMTAABPBg0OUh0WDw4RBrDQAVILFkMcFwIWCQ4cFRJNTV5NAEFVUCIWF6zTCRwRDlASXxhNHk1JQSFQQ1EHTUhNNg4fGwoJAk8CAAFDIUhPAwIDEw0BAk8cGhYVDlIAUwIMFx8QCqzBAVMNGhcZEkMGHAwcER8dHRIHDlIOUxYBE08fBgEVGhJNTV5NAEFVUCEWDAMdCBoQAh1NDk8UUANRWU09TV9BC1BVUSYCAgYWGQ5SHxwRTz1VUxMOABsWQwsXTx8CTxUdEg6s0xsaAA5SHgYGTxccBwINHgoQBk8eDgBDAR0dHgIcUh8SEQ5SCgAAHRsNGhFPEQABEQoRGxIOChwbFkFDUBxRWU09HQcMCAAOFaDCE00OTxRQA1FZTSJNX0ELUFVRJgICBhYZDlIfHBFPIlVTAAAcHAcRGhEMGqDcHE8VDB0fDhcCTwIAAUMaHE8FBh0QAFMCGgoGHwoOAE8KQxocDlMFAAACEkMBHU8DBh0BAB0CA1IeBgZPFBodAAYdARJDDB0CHEMaHE8ADAMdTx2g1REDFgxPBAoBAQ4eQVFPTQFNSUE/Fx2wzgkADgAKHFIZFhENEwNRHkMJTR9BVVA9UU9NFk1JQSofHxoGFRNPAwwdUj1JQxkdAwUGHVIOUwcKEQYBT08aDhAGHVIAUxEKEwMaGQ4ATxIPCB1PAhYKUhYSQxwXTxsCDbHCEkMLGwwbDE8dTxsGDBoAUwIBBgoBCgAAAhYNGxdBUU9NAU1JQT0XHxYXBgBNDk8UUANRWU0hTV9BC1BVUSYCAgYWGQ5SHxwRTyFVUwUGFRoBAk8ACgeg3AAGEAJPAxoWQwIXFRAPDlIcFg0cEwwaDAEXHFMHClIcFg0bGwscEE8WBgAXBhwbHBBDUgwcDgBSrdgWAVIcHA0GFgBTBxoeDBah1FxNX0EcUFVRMAYcCgAXCgEGEkESXhRRD01ITSdBQ1ALUVlNNwIDCgoIDlMTAABPJ1lPAxoWQxwbG7DZDlIDEkMOEQwaoNwcTwUGHRAOH0MKHE8WD08CHRYQChwbFk9PFwNTEw4BDhcMTx1PFg9PFBoHFh0dQVFPTQFNSUE7GwoeEwBSGRYRDRMDUR5DCU0fQVVQOVFPTRZNSUEqHx8aBhUTTwMMHVI5SUMMHQEAFx0HDBAKrMEBUwYBUgMSQx4HClMGA1IcBgkKBgBTEQoRBhEGTx4OUwIMEQaw0AFSCgsTHRccEgcOUh8cEU8XA1MVCgANHE1NXk0AQVVQORwZTwIOAAoZE00OPhJeFFEKC1BVUVBbX11RT00eGR9BVVBcXaHVkO/gV0Gw1VMmPD1NX0EBEwIWQVVQPRwQDB1PQUFDUAYHBgIBTUk4FFADUVlNM01fQQtQVVEmAgIGFhkOUh8cEU8zVVMAABwcBxEaEQwaoNwcTxYNTx4OUxIaF08GDU8BGgAXDhwbGhUAUgBTBB0HHxxDAR0CGg0OHk8WGx8eBhACTx1PAxEKEQYAAk8TTxwXHR1PABYcBg4dFwYEAF1BQ1AcUVlNMx8cEAYRBrDQAVASXxhNHk1JQSxQQ1EHTUhNNg4fGwoJAk8CAAFDLEhPEAwCAgMWDgocGxxDHgcKUwYXAh0WEA5SDBoRDAcBABcOHAwaAhxSDBwOAFIKH0MDBwgSEUNSCh9DGxsKHhMAXk8WD08fABcMTx1PHwJPEQ4GEA5cTV9BHFBVUSAAHx8fBgIXAQcMTxEGAQAaHBwHAgERBhIPTQ9DCEEDUFVRJ01eTRdBVVAqHhMGFxUSQx8dHVMnVVIaAAxPGwEXBg0bCxxDCxdPHwJPAh0WEwABBhAKrMEBU6HEFgqx2E8WCh8CAQYKUwcKUq3YEhoXrchNTV5NAEFVUCsWEhoXrN4QAh1NDk8UUANRWU03TV9BC1BVUSYCAgYWGQ5SHxwRTzdVUwILGAoHChkdTwIWClILFhAbEwwSQxocDlMAGhMDGgcOFk8CFgpSHBZDDB0BAAoLFx0SQx8AAAMKDlILFg9PARoAFw4cGxoVAF5PEAwCHU+xyA0eDh0ADlIBGgYZF63ITU1eTQBBVVAqA6DCBgoHDE0PQwhBA1BVUSVNXk0XQVVQKh4TBhcVEkMfHR1TJVVSCQYNDBuswA1PFgofQwMXARQWDhgKUwAKHBsBAgsTTxYNTxcDUw4KHBwSCQpSFlMGAVIDEkMJHR0eAk8WClMGAxMNHBEOAAMcTU1eTQBBVVApBg0MG6zADU8CALDKGxsMEkESXhRRD01ITTRBQ1ALUVlNNwIDCgoIDlMTAABPNFlPFgYAAAYCAxoNDlIeBgZPFxwHFgsbDlMPDlIKABcdBwwHFh0TTwpDCh5PFRYBEQYcDQ4fBhYNGx1PFwZPBwESQwMXARQWDlxNX0EcUFVRJB0TArDCGxsMEkESXhRRD01ITTtBQ1ALUVlNNwIDCgoIDlMTAABPO1lPFAYUFh0TTwEGG7HcAQoME08CFgpSCgsCCBcdEkMaHA5TAA4ADhAXCgCs3hAbGwwSQwBSGh0CTwEGBxYOEQaw0AFcTV9BHFBVUSsGAqzaEQ0dAxZBEl4UUQ9NSE06QUNQC1FZTTcCAwoKCA5TEwAATzpZTwAKEBYdAQBTEhoXTxAMAQEGABcKUgodQwoKHwEGHBMdUwIDFQBTBw4cCxxDDlIKHRcKHAsWEU8HAVMQChwbGgcAUgsaBQoACh0XCl5PEkMCFwEGBwBSDBwNGwAOAQoAXE1fQRxQVVEqHR0BsM4OUBJfGE0eTUlBJFBDUQdNSE0wDAEGBhYNClIDEkMkSE8QDAICAAAKDBuswA1PAgCwyhsbDBJDBRMfHA0KAQ5TAR0XGRZPTxQAAQ4OFg5TFx0TCxoABh0BEg8CFwEHBk8CAAFDGwAKAEMZFx0ADBxcTV9BHFBVUSsOGwQGQRJeFFEPTUhNP0FDUAtRWU03AgMKCggOUxMAAE8/WU8XAxYOChwbHEMLF08fAk8CDh8CDQAOUxIaF08SEwAAGxJDCh5PAAoIHAYVCgwTCxxDA7HGCwoMHU8RoM4BBhAMQVBDURBNSE0/BhcXAhJBEl4UUQ9NSE0+QUNQC1FZTTcCAwoKCA5TEwAATz5ZTwIOARcKUgsWQwMTTxQRDh+s0hcGEQ5TEhoXTxYQGwcLGgJPHg5TBhwGHQYAGwcdEkMGHBsWEQETTwpDAxNPFQwdHw4QCqzBAVMHClIDEhBPAg4fAg0ADgBNTV5NAEFVUCIcEQkdAxwErN8OUR5DCU0fQVVQIVFPTRZNSUEqHx8aBhUTTwMMHVIhSUMbGx8cQwsXTx0CHQAOFwwdUh4GBk8RAB0MDBdPHwwcUh8WDRwTAhoGAQYAAEMWUhwWDRsbAhoGAQYAAEMLF08fDBxSHxYRHB0BEgkKAU8KQwMdHFMLChEHHBBPFgpTDw5SBxoQGx0dGgJBUENREE1ITT0CHQAOFwwdUgAeDQYBDBoGAQYKUR5DCU0fQVVQrOJBQ1ALUVlNMQAdFwYXARZDAxNPsPJVUgoHAh8TTxcGTx4OUxUGFg5TCxofDh0CTwMaFkMbAA4dEAwHHQEGTxcBBxEKUgMSQwYcCRINDBsOUxpPHg5TAgsdAxYQDBcBEAoOXE1fQRxQVVEtBrHeFhlND0MIQQNQVVEsTV5NF0FVUCoeEwYXFRJDHx0dUyxVUhodCgsTC1MQBhwbsMIMBgYQAk8DGhZDHAcKHwZPHR0UAgEbFRIRHBdPEg8dFwsWBwAATxcGTwcBUxUKAA0cQxZSCgsTHRccEkMaHA5TCgsXDl1BQ1AcUVlNPR0SAAax3B1BEl4UUQ9NSE0jQUNQC1FZTTcCAwoKCA5TEwAATyNZTxQGFBYdE08BBhux3AEKDBNPAhYKUh0WEwYGClMAABwFBg0MGwAdBhxSCxZDCR0dHgJPEw0GDQsTAQcGTwIOAQJPFg4BQx0bGx4MTx1PGg0bFwEACgsTC11BQ1AcUVlNIgAfChyxwh0HCgYAHUESXhRRD01ITSFBQ1ALUVlNNwIDCgoIDlMTAABPIVlPBA4BCgoWDhdDCxcDUw8KHAgGAgUXTwIWClIaBwoDGxUSDgABTwAGCLHVHUMDE08AChsHDhAKrMEBUwAAHxodCgwTGxoVDl5PFg9PEQAdFwoKGxxDFlIDEkMfFx0ADAETTxAMAVIDEkMeBwpTCw4QAxIOAAFBUU9NAU1JQT0XCBoQGwAAUR5DCU0fQVVQPFFPTRZNSUEqHx8aBhUTTwMMHVI8SUMaHAaw0AFSArDKGwAGEAJPFgpTDw5SGRwADh5PFQoBEwNTBwpSGh0CTwIOHwINAA5TAAAcTx8CTwQAEAIDUgYdCgwbDh9DCxdPHwJPAQYUFgYXAQcGTwIOAQJPFAABDg4ATwYNDlIcHA8OUhywzgMTDRJNTV5NAEFVUDwaDQ4eChUCTQ9DCEEDUFVRN01eTRdBVVAqHhMGFxUSQx8dHVM3VVIGFwYOUgBTEwMTAQcGDh8GFg0bHU8CFgpSHBZDCxcJGgYBFgpTDgoWBhINGxdPEhEIBwIWDRsdHF1BQ1AcUVlNJgoAChxQEl8YTR5NSUE5UENRB01ITTYOHxsKCQJPAgABQzlITwUGHRAAUxIaF08GDQpSCh9DHAcFFhcAUgwcDU8HAVMCGwAGERYbHUNTAAAfAFOhxAEKAaHUXk+xyAoBGxIRrclPHEOt2R8SEQoRCgGh1FxNX0EcUFVRNQoADRxDDB0fBg8OBgYFDE0PQwhBA1BVUTRNXk0XQVVQLBwNGxsKHQZPHg5TNFVSDBwNBQcBBwxPFgpTE6zTCBoNDgFPCkMdFwwGERwdHFMSGhdPAAZPEQAdEBoeGxINTxNPBxEOBKzaEE8WClMKAQYKAQ0KBkFRT00BTUlBOBcNUR4yDzI=';
+const ROSCOS = (() => {
+  try {
+    const b = atob(PACK), k = 'rosco', a = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length);
+    return JSON.parse(new TextDecoder().decode(a));
+  } catch { return []; }
+})();
+const roscoById = id => ROSCOS.find(r => r.id === id) || null;
+const roscoLabel = r => r.lvl + ' · ' + r.name;
+const item = (t, i) => { // pregunta de la letra i del equipo t (o null si juega con letras a mano)
+  const tm = G && G.teams[t], r = tm && tm.rosco && roscoById(tm.rosco);
+  return r ? r.items.find(x => x.l === tm.letters[i]) || null : null;
+};
 const isArr = Array.isArray;
 const validCfg = c => c && isArr(c.teams) && c.teams.length === 2 &&
   c.teams.every(t => t && typeof t.name === 'string' && isArr(t.letters) && t.letters.every(l => ABC.includes(l)) && t.secs > 0);
 const validGame = g => g && g.phase === 'game' && (g.active === 0 || g.active === 1) && isArr(g.teams) && g.teams.length === 2 &&
   g.teams.every(t => t && typeof t.name === 'string' && isArr(t.letters) && t.letters.length === N && isArr(t.status) && t.status.length === N &&
-    t.status.every(s => s === 0 || s === 1 || s === 2) && t.cur >= 0 && t.cur < N && t.ms >= 0 && t.total > 0);
+    t.status.every(s => s === 0 || s === 1 || s === 2) && t.cur >= 0 && t.cur < N && t.ms >= 0 && t.total > 0 &&
+    (t.rosco == null || !!roscoById(t.rosco)));
 let cfg = store.get('rosco.cfg');
 if (!validCfg(cfg)) cfg = {
   teams: [{ name: 'Equipo 1', letters: [...USUAL], secs: 180 }, { name: 'Equipo 2', letters: [...USUAL], secs: 180 }],
   auto: false, sound: true
 };
+if (cfg.showDef === undefined) cfg.showDef = true;
+cfg.tts = !!cfg.tts;
+cfg.teams.forEach(t => { const r = t.rosco && roscoById(t.rosco); t.rosco = r ? r.id : null; if (r) t.letters = r.items.map(x => x.l); });
 let G = null;            // estado de la partida
 let running = false;     // ¿corre el reloj del equipo activo?
 let history = [];
@@ -423,7 +600,23 @@ const sfx = {
 };
 
 /* ---------- PREPARACIÓN ---------- */
+function setRosco(tm, id) { const r = id && roscoById(id); tm.rosco = r ? r.id : null; if (r) tm.letters = r.items.map(x => x.l); }
+function buildQuick() { // atajos: un nivel completo (Rosco 1 para un equipo, Rosco 2 para el otro) o letras a mano
+  const q = $('#quick'); q.innerHTML = '';
+  if (!ROSCOS.length) return;
+  const lab = document.createElement('span'); lab.textContent = 'Roscos preparados:'; q.appendChild(lab);
+  const chip = (txt, fn) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = txt; b.onclick = () => { fn(); save(); buildSetup(); }; q.appendChild(b); };
+  [...new Set(ROSCOS.map(r => r.lvl))].forEach(lvl => {
+    const rs = ROSCOS.filter(r => r.lvl === lvl);
+    chip(lvl, () => cfg.teams.forEach((tm, t) => setRosco(tm, rs[t % rs.length].id)));
+  });
+  chip('✏️ Letras a mano', () => cfg.teams.forEach(tm => setRosco(tm, null)));
+  if (cfg.teams[0].rosco && cfg.teams[0].rosco === cfg.teams[1].rosco) {
+    const w = document.createElement('span'); w.className = 'warn'; w.textContent = 'Los dos equipos tienen el mismo rosco.'; q.appendChild(w);
+  }
+}
 function buildSetup() {
+  buildQuick();
   const box = $('#cards'); box.innerHTML = '';
   cfg.teams.forEach((tm, t) => {
     const c = document.createElement('div'); c.className = 'card'; setColors(c, t);
@@ -435,6 +628,7 @@ function buildSetup() {
         <input class="num min" type="number" min="0" max="59"> <label>min</label>
         <input class="num sec" type="number" min="0" max="59" step="5"> <label>s</label>
       </div>
+      <div class="row"><select class="pick" title="Rosco de este equipo"></select></div>
       <div class="abc"></div>
       <div class="row" style="margin:14px 0 0">
         <button class="chip" data-a="usual">20 habituales</button>
@@ -451,9 +645,19 @@ function buildSetup() {
       const s = Math.min(3599, Math.max(5, Math.round((+mi.value || 0) * 60 + (+se.value || 0))));
       tm.secs = s; mi.value = Math.floor(s / 60); se.value = s % 60; save();
     };
+    const sel = $('.pick', c);
+    sel.add(new Option('✏️ Letras a mano', ''));
+    [...new Set(ROSCOS.map(r => r.lvl))].forEach(lvl => {
+      const g = document.createElement('optgroup'); g.label = lvl;
+      ROSCOS.filter(r => r.lvl === lvl).forEach(r => g.appendChild(new Option(roscoLabel(r), r.id)));
+      sel.appendChild(g);
+    });
+    if (!ROSCOS.length) sel.parentNode.classList.add('hidden');
+    sel.onchange = () => { setRosco(tm, sel.value); save(); buildQuick(); paint(); };
     ABC.forEach(l => {
       const b = document.createElement('button'); b.textContent = l;
       b.onclick = () => {
+        if (tm.rosco) return;
         const i = tm.letters.indexOf(l);
         if (i >= 0) tm.letters.splice(i, 1); else if (tm.letters.length < N) tm.letters.push(l); else { cnt.animate([{ transform: 'scale(1.4)' }, { transform: 'none' }], 300); return; }
         paint(); save();
@@ -464,11 +668,12 @@ function buildSetup() {
       tm.letters = ABC.filter(l => tm.letters.includes(l));
       $$('button', abc).forEach(b => b.classList.toggle('on', tm.letters.includes(b.textContent)));
       const n = tm.letters.length;
+      sel.value = tm.rosco || ''; c.classList.toggle('locked', !!tm.rosco);
       cnt.textContent = n + ' / ' + N; cnt.className = 'count ' + (n === N ? 'good' : 'bad');
       $('#btnStart').disabled = !cfg.teams.every(x => x.letters.length === N);
     }
     c.onclick = e => {
-      const a = e.target.dataset.a; if (!a) return;
+      const a = e.target.dataset.a; if (!a || tm.rosco) return;
       if (a === 'usual') tm.letters = [...USUAL];
       if (a === 'none') tm.letters = [];
       if (a === 'copy') tm.letters = [...cfg.teams[1 - t].letters];
@@ -477,6 +682,7 @@ function buildSetup() {
     box.appendChild(c); paint();
   });
   $('#optAuto').checked = cfg.auto; $('#optSound').checked = cfg.sound;
+  $('#optDef').checked = cfg.showDef; $('#optTts').checked = cfg.tts;
   $('#btnStart').disabled = !cfg.teams.every(x => x.letters.length === N);
   const sv = store.get('rosco.game');
   $('#btnResume').classList.toggle('hidden', !validGame(sv));
@@ -484,10 +690,12 @@ function buildSetup() {
 function save() { store.set('rosco.cfg', cfg); }
 $('#optAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
 $('#optSound').onchange = e => { cfg.sound = e.target.checked; save(); };
+$('#optDef').onchange = e => { cfg.showDef = e.target.checked; save(); };
+$('#optTts').onchange = e => { cfg.tts = e.target.checked; save(); if (cfg.tts) speak('Lectura en voz alta activada'); };
 $('#btnStart').onclick = () => {
   G = {
     phase: 'game', active: 0,
-    teams: cfg.teams.map(t => ({ name: t.name.trim() || 'Equipo', letters: [...t.letters], status: Array(N).fill(0), cur: 0, ms: t.secs * 1000, total: t.secs * 1000 }))
+    teams: cfg.teams.map(t => ({ name: t.name.trim() || 'Equipo', letters: [...t.letters], rosco: t.rosco || null, status: Array(N).fill(0), cur: 0, ms: t.secs * 1000, total: t.secs * 1000 }))
   };
   history = []; running = false; startGame();
 };
@@ -528,9 +736,49 @@ function startGame() {
     $('.avatar', sec).onclick = () => openCam(t);
     showMedia(t);
   });
+  lastRes = null; spokenKey = '';
   show('game'); $('#end').classList.add('hidden'); render(true);
   // conectar ya con el servicio de cámara: así un móvil que estaba emitiendo vuelve solo tras recargar
   if (location.protocol.startsWith('http')) ensurePeer();
+}
+
+/* ---------- definición en pantalla y lectura en voz alta ---------- */
+let lastRes = null;   // último acierto/fallo, para mostrar la solución: {kind, l, s}
+let spokenKey = '';   // qué definición se ha leído ya
+function stopSpeak() { try { speechSynthesis.cancel(); } catch {} }
+function speak(txt) {
+  try {
+    const ss = speechSynthesis; ss.cancel();
+    const u = new SpeechSynthesisUtterance(String(txt).replace(/[«»‘’“”]/g, ''));
+    u.lang = 'es-ES';
+    const vs = ss.getVoices().filter(v => /^es/i.test(v.lang));
+    const v = vs.find(x => /es[-_]ES/i.test(x.lang)) || vs[0];
+    if (v) u.voice = v;
+    ss.speak(u);
+  } catch {}
+}
+try { speechSynthesis.getVoices(); } catch {} // algunos navegadores cargan las voces en diferido
+function showingDef() { // la definición solo se enseña y se lee con el reloj en marcha
+  if (!G || G.phase !== 'game' || !running) return null;
+  const tm = G.teams[G.active]; return done(tm) ? null : item(G.active, tm.cur);
+}
+function repeat() { const q = showingDef(); if (q) speak(q.d); }
+function renderQ() {
+  const tm = G.teams[G.active], game = G.phase === 'game', q = showingDef();
+  const r = tm.rosco && roscoById(tm.rosco);
+  $('#game').classList.toggle('hasq', cfg.showDef && G.teams.some(t => t.rosco));
+  setColors($('#qbar'), G.active);
+  $('#qL').textContent = game && !done(tm) ? tm.letters[tm.cur] : '★';
+  const T = $('#qT'); T.classList.toggle('dim', !q);
+  T.textContent = q ? q.d : !game ? 'Partida terminada'
+    : !r ? tm.name + ' juega con letras a mano'
+    : tm.name + ' · ' + roscoLabel(r) + ' — pulsa ▶ para ver la definición';
+  const P = $('#qP'); P.className = lastRes ? lastRes.kind : 'hidden';
+  if (lastRes) P.textContent = (lastRes.kind === 'ok' ? '✓ ' : '✗ ') + lastRes.l + ' · ' + lastRes.s;
+  $('#btnRepeat').disabled = !q;
+  $('#btnTts').classList.toggle('on', cfg.tts);
+  const key = q ? G.active + ':' + tm.cur : '';
+  if (key !== spokenKey) { spokenKey = key; if (key && cfg.tts) speak(q.d); else stopSpeak(); }
 }
 
 const pending = tm => tm.status.some(s => s === 0);
@@ -562,7 +810,8 @@ function act(type) {
     return;
   }
   snap();
-  const i = tm.cur;
+  const i = tm.cur, q = item(G.active, i);
+  lastRes = q && type !== 'pass' ? { kind: type, l: tm.letters[i], s: q.s } : null; // al pasar no se desvela la solución
   if (type === 'ok') {
     tm.status[i] = 1; sfx.ok(); popTile(G.active, i); bump(G.active);
     const j = nextPending(tm, i);
@@ -600,7 +849,7 @@ function playBtn(t) {
 function undo() {
   if (!history.length) return;
   const ms = G.teams.map(t => t.ms); // deshacer no devuelve el tiempo ya consumido
-  G = JSON.parse(history.pop()); running = false; clearTimeout(endT);
+  G = JSON.parse(history.pop()); running = false; clearTimeout(endT); lastRes = null;
   G.teams.forEach((t, i) => t.ms = Math.min(t.ms, ms[i]));
   if (G.phase === 'game' && done(G.teams[G.active])) passTurn();
   $('#end').classList.add('hidden'); stopConfetti(); checkEnd(); render(true);
@@ -635,7 +884,9 @@ function render(persist) {
   $('#btnUndo').disabled = !history.length;
   $('#btnSwap').disabled = off;
   $('#btnSound').textContent = cfg.sound ? '🔊' : '🔇';
+  renderQ();
   if (persist) store.set('rosco.game', G);
+  pushMod();
 }
 
 /* ---------- reloj ---------- */
@@ -664,7 +915,7 @@ function finish() {
 }
 $('#btnReview').onclick = () => { $('#end').classList.add('hidden'); stopConfetti(); };
 $('#btnNew').onclick = toSetup;
-function toSetup() { running = false; clearTimeout(endT); store.del('rosco.game'); G = null; $('#end').classList.add('hidden'); stopConfetti(); buildSetup(); show('setup'); }
+function toSetup() { running = false; clearTimeout(endT); stopSpeak(); store.del('rosco.game'); G = null; $('#end').classList.add('hidden'); stopConfetti(); buildSetup(); show('setup'); pushMod(); }
 
 /* ---------- confeti ---------- */
 let cRaf, parts = [];
@@ -690,6 +941,11 @@ $$('.act').forEach(b => b.onclick = () => act(b.dataset.act));
 $('#btnUndo').onclick = undo;
 $('#btnSwap').onclick = () => { if (G.phase !== 'game' || done(G.teams[1 - G.active])) return; snap(); G.active = 1 - G.active; running = false; render(true); };
 $('#btnSound').onclick = () => { cfg.sound = !cfg.sound; save(); render(); };
+$('#btnTts').onclick = () => { cfg.tts = !cfg.tts; save(); spokenKey = ''; if (!cfg.tts) stopSpeak(); render(); };
+$('#btnRepeat').onclick = repeat;
+$('#btnMod').onclick = $('#btnModSetup').onclick = openMod;
+$('#modClose').onclick = () => $('#modq').classList.add('hidden');
+$('#modq').onclick = e => { if (e.target.id === 'modq') $('#modq').classList.add('hidden'); };
 $('#btnFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 $('#btnExit').onclick = () => {
   const was = running; running = false; // el diálogo bloquea: que no descuente tiempo
@@ -697,7 +953,7 @@ $('#btnExit').onclick = () => {
 };
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (!G || $('#game').classList.contains('hidden') || !$('#cam').classList.contains('hidden')) return;
+  if (!G || $('#game').classList.contains('hidden') || !$('#cam').classList.contains('hidden') || !$('#modq').classList.contains('hidden')) return;
   if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); playBtn(G.active); }
@@ -705,7 +961,69 @@ addEventListener('keydown', e => {
   else if (k === 'f') act('fail');
   else if (k === 'p') act('pass');
   else if (k === 'z') undo();
+  else if (k === 'r') repeat();
 });
+
+/* ---------- MANDO DEL MODERADOR ---------- */
+const mods = new Set(); // conexiones de mandos enlazados
+let modKey = store.get('rosco.modkey');
+if (typeof modKey !== 'string' || modKey.length < 8) { modKey = Math.random().toString(36).slice(2, 12); store.set('rosco.modkey', modKey); }
+function modState() {
+  if (!G || $('#game').classList.contains('hidden')) return { phase: 'setup' };
+  const tm = G.teams[G.active], q = item(G.active, tm.cur), r = tm.rosco && roscoById(tm.rosco);
+  const live = G.phase === 'game' && !done(tm);
+  return {
+    phase: G.phase, active: G.active, running, letter: tm.letters[tm.cur], rosco: r ? roscoLabel(r) : '',
+    def: live && q ? q.d : '', sol: live && q ? q.s : '', canUndo: history.length > 0,
+    teams: G.teams.map(t => ({ name: t.name, time: fmtTime(t.ms), score: fmtPts(score(t)) }))
+  };
+}
+let lastMod = '';
+function pushMod(force) {
+  if (!mods.size) return;
+  const s = modState(), j = JSON.stringify(s);
+  if (!force && j === lastMod) return;
+  lastMod = j;
+  mods.forEach(c => { if (c.open) { try { c.send(s); } catch {} } });
+}
+setInterval(() => pushMod(true), 3000); // latido: el mando sabe que la pantalla sigue ahí
+function modCmd(d) {
+  if (!d || !G || $('#game').classList.contains('hidden')) return;
+  const c = d.cmd;
+  if (c === 'ok' || c === 'fail' || c === 'pass') act(c);
+  else if (c === 'toggle') playBtn(G.active);
+  else if (c === 'undo') undo();
+  else if (c === 'swap') $('#btnSwap').click();
+  else if (c === 'repeat') repeat();
+}
+function updMod() {
+  $('#btnMod').classList.toggle('on', mods.size > 0);
+  if (mods.size && !$('#modq').classList.contains('hidden')) {
+    $('#modStatus').textContent = '🟢 Mando conectado';
+    setTimeout(() => $('#modq').classList.add('hidden'), 1200); // quitar el código de la vista cuanto antes
+  }
+}
+function modUrl() {
+  const u = new URL(location.href); u.search = ''; u.hash = '';
+  u.searchParams.set('mod', peerId); u.searchParams.set('k', modKey);
+  return u.toString();
+}
+function openMod() {
+  $('#modq').classList.remove('hidden');
+  drawQR('', $('#qrMod'));
+  if (!location.protocol.startsWith('http')) { $('#modStatus').textContent = 'El mando solo funciona con la web publicada en internet.'; return; }
+  (function wait(n) {
+    if ($('#modq').classList.contains('hidden')) return;
+    if (peer && peer.open && window.qrcode) {
+      drawQR(modUrl(), $('#qrMod'));
+      $('#modStatus').textContent = mods.size ? '🟢 Ya hay un mando conectado' : 'Esperando al mando…';
+      return;
+    }
+    $('#modStatus').textContent = n < 40 ? 'Preparando conexión…' : 'Sin conexión a internet: no se puede enlazar el mando.';
+    if (window.Peer) ensurePeer();
+    if (n < 40) setTimeout(() => wait(n + 1), 700);
+  })(0);
+}
 
 /* ---------- CÁMARA ---------- */
 let peer, peerId, camTeam = 0;
@@ -738,8 +1056,8 @@ function camUrl(t) {
   if (G) u.searchParams.set('n', G.teams[t].name);
   return u.toString();
 }
-function drawQR(text) {
-  const cv = $('#qr'), cx = cv.getContext('2d');
+function drawQR(text, cv = $('#qr')) {
+  const cx = cv.getContext('2d');
   cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
   if (!window.qrcode || !text) return false;
   const q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -748,16 +1066,33 @@ function drawQR(text) {
   return true;
 }
 function newId() { return 'rosco-' + Math.random().toString(36).slice(2, 12); }
+let idTries = 0, tempId = false;
 function ensurePeer() {
   if (peer && !peer.destroyed) { if (peer.open) qrReady(); return; }
   if (!window.Peer) { $('#camStatus').textContent = 'Sin conexión a internet: no se puede usar el QR.'; return; }
-  peerId = peerId || sessionStorage.getItem('rosco.peer') || newId();
+  // el identificador se guarda para siempre: así el mando guardado en favoritos sigue valiendo otro día
+  const saved = store.get('rosco.peer');
+  peerId = peerId || (typeof saved === 'string' && saved) || newId();
   peer = new Peer(peerId);
-  peer.on('open', id => { peerId = id; sessionStorage.setItem('rosco.peer', id); qrReady(); });
+  peer.on('open', id => { peerId = id; idTries = 0; if (!tempId) store.set('rosco.peer', id); qrReady(); });
   const p = peer;
   peer.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch {} } }, 2000));
+  peer.on('connection', conn => { // un mando del moderador
+    if (!conn.metadata || conn.metadata.k !== modKey) {
+      conn.on('open', () => { try { conn.send({ denied: true }); } catch {} setTimeout(() => { try { conn.close(); } catch {} }, 800); });
+      return;
+    }
+    const bye = () => { mods.delete(conn); updMod(); };
+    conn.on('open', () => { mods.add(conn); updMod(); pushMod(true); });
+    conn.on('data', modCmd);
+    conn.on('close', bye); conn.on('error', bye);
+  });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') { peerId = newId(); try { peer.destroy(); } catch {} peer = null; ensurePeer(); }
+    if (e.type === 'unavailable-id') {
+      // justo tras recargar el identificador puede seguir ocupado unos segundos: reintentar antes de usar uno provisional
+      try { peer.destroy(); } catch {} peer = null;
+      if (++idTries <= 3) setTimeout(ensurePeer, 1500); else { peerId = newId(); tempId = true; ensurePeer(); }
+    }
     else if (!$('#cam').classList.contains('hidden') && e.type !== 'peer-unavailable') $('#camStatus').textContent = 'Problema de conexión (' + e.type + ')';
   });
   peer.on('call', call => {
@@ -814,6 +1149,11 @@ $('#fileIn').onchange = e => {
 
 /* ---------- arranque ---------- */
 buildSetup(); show('setup');
+// conectar desde el principio para que el mando guardado en el móvil enlace solo
+(function boot(n) {
+  if (!location.protocol.startsWith('http')) return;
+  if (window.Peer) ensurePeer(); else if (n < 30) setTimeout(() => boot(n + 1), 1000);
+})(0);
 }
 </script>
 </body>
