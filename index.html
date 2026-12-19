@@ -240,6 +240,18 @@ select.pick option,select.pick optgroup{background:#1d1348;color:#fff}
 .mbtns button{height:68px;border-radius:18px;font-size:19px;font-weight:700;color:#fff;padding:0;justify-content:center;
   box-shadow:0 5px 0 rgba(0,0,0,.35)}
 #mPlay{grid-column:1/-1;height:62px;background:linear-gradient(120deg,#ff4d8d,#8b7bff 55%,#2fd6ff)}
+#mSetup{display:flex;flex-direction:column;gap:12px}
+#mSetup.hidden{display:none}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--line);border-top:4px solid var(--c1)}
+.ms b{grid-column:1/-1;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--c1)}
+.ms input,.ms select{font-family:inherit;font-size:17px;font-weight:600;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);
+  border-radius:12px;padding:10px;min-width:0;outline:none}
+.ms .msn,.ms .msr{grid-column:1/-1}
+.ms option{background:#1d1348;color:#fff}
+.ms small{align-self:center;color:var(--fail);font-weight:600;font-size:13px}
+#mSetup label{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:16px}
+#mSetup label input{width:22px;height:22px;accent-color:#8b7bff}
+#mod .go{font-size:22px;padding:14px}
 .mrow{display:flex;gap:8px}
 .mrow button{flex:1;padding:12px 6px}
 
@@ -358,6 +370,15 @@ select.pick option,select.pick optgroup{background:#1d1348;color:#fff}
     <div class="mt"><b></b><span></span><i></i></div>
     <div class="mt"><b></b><span></span><i></i></div>
   </div>
+  <div id="mSetup" class="hidden">
+    <div class="ms"><b>Equipo 1</b><input class="msn" type="text" maxlength="22" placeholder="Nombre"><select class="msr"></select><select class="mst"></select><small></small></div>
+    <div class="ms"><b>Equipo 2</b><input class="msn" type="text" maxlength="22" placeholder="Nombre"><select class="msr"></select><select class="mst"></select><small></small></div>
+    <label><input type="checkbox" data-o="showDef"> Mostrar la definición en pantalla</label>
+    <label><input type="checkbox" data-o="tts"> Leer la definición en voz alta</label>
+    <label><input type="checkbox" data-o="auto"> Arrancar el reloj solo al cambiar de turno</label>
+    <button class="go" id="mStart">▶ Empezar partida</button>
+    <button class="chip hidden" id="mResume">Continuar la partida anterior</button>
+  </div>
   <div class="mq">
     <div id="mHead"><div id="mLetter">·</div><div id="mRosco"></div></div>
     <div id="mDef"></div>
@@ -374,6 +395,8 @@ select.pick option,select.pick optgroup{background:#1d1348;color:#fff}
     <button class="chip" data-c="swap">⇄ Turno</button>
     <button class="chip" data-c="repeat">🔁 Repetir</button>
   </div>
+  <button class="go hidden" id="mNew">Nueva partida</button>
+  <button class="chip" id="mExit">⚙ Volver a la preparación</button>
 </div>
 
 <!-- ====== MÓVIL ====== -->
@@ -526,6 +549,38 @@ if (params.has('cam')) {
     $('#mDef').textContent = game ? (s.def || 'Letras a mano: no hay definición guardada.') : '';
     $('#mSol').textContent = s.sol || ''; $('#mSol').classList.toggle('hidden', !(game && s.sol));
     $('#mPlay').textContent = s.running ? '❚❚ Parar tiempo' : '▶ Iniciar tiempo';
+    // con el mando enlazado, toda la gestión se hace desde aquí: preparar, empezar, terminar y volver a empezar
+    const setup = s.phase === 'setup', end = s.phase === 'end';
+    $('#mSetup').classList.toggle('hidden', !setup);
+    $('.mteams', el).classList.toggle('hidden', setup || !s.phase);
+    $('.mq', el).classList.toggle('hidden', setup);
+    $('.mbtns', el).classList.toggle('hidden', !game);
+    $('.mrow', el).classList.toggle('hidden', setup || !s.phase);
+    $('#mNew').classList.toggle('hidden', !end); $('#mNew').disabled = !live;
+    $('#mExit').classList.toggle('hidden', !game); $('#mExit').disabled = !live;
+    if (setup && s.teams) {
+      const times = [60, 90, 120, 150, 180, 210, 240, 300, 360, 480, 600];
+      $$('.ms', el).forEach((box, t) => {
+        const tm = s.teams[t], nm = $('.msn', box), rs = $('.msr', box), ts = $('.mst', box);
+        if (document.activeElement !== nm) nm.value = tm.name;
+        if (rs.options.length !== s.roscos.length + 1) {
+          rs.innerHTML = ''; rs.add(new Option('✏️ Letras a mano', ''));
+          s.roscos.forEach(r => rs.add(new Option(r.label, r.id)));
+        }
+        rs.value = tm.rosco;
+        const list = times.includes(tm.secs) ? times : [...times, tm.secs].sort((a, b) => a - b);
+        if (ts.dataset.k !== list.join()) {
+          ts.dataset.k = list.join(); ts.innerHTML = '';
+          list.forEach(x => ts.add(new Option('⏱ ' + Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'), x)));
+        }
+        ts.value = tm.secs;
+        $('small', box).textContent = tm.rosco ? '' : tm.n === 20 ? 'Letras elegidas a mano' : tm.n + '/20 letras: elígelas en el ordenador';
+        nm.disabled = rs.disabled = ts.disabled = !live;
+      });
+      $$('[data-o]', el).forEach(c => { c.checked = !!(s.opts && s.opts[c.dataset.o]); c.disabled = !live; });
+      $('#mStart').disabled = !live || !s.teams.every(t => t.n === 20);
+      $('#mResume').classList.toggle('hidden', !s.resume); $('#mResume').disabled = !live;
+    }
     $$('[data-c]', el).forEach(b => {
       const c = b.dataset.c;
       b.disabled = !live || (c === 'undo' ? !s.canUndo : c === 'repeat' ? !(game && s.running && s.def)
@@ -566,6 +621,18 @@ if (params.has('cam')) {
     const b = e.target.closest('[data-c]'); if (!b || b.disabled || !conn || !conn.open) return;
     try { conn.send({ cmd: b.dataset.c }); navigator.vibrate && navigator.vibrate(25); } catch {}
   });
+  const send = m => { if (conn && conn.open) { try { conn.send(m); navigator.vibrate && navigator.vibrate(25); } catch {} } };
+  $$('.ms', el).forEach((box, t) => {
+    setColors(box, t);
+    $('.msn', box).onchange = e => send({ cmd: 'cfg', t, name: e.target.value });
+    $('.msr', box).onchange = e => send({ cmd: 'cfg', t, rosco: e.target.value });
+    $('.mst', box).onchange = e => send({ cmd: 'cfg', t, secs: +e.target.value });
+  });
+  $$('[data-o]', el).forEach(c => c.onchange = () => send({ cmd: 'opt', k: c.dataset.o, v: c.checked }));
+  $('#mStart').onclick = () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); setTimeout(() => send({ cmd: 'start' }), 150); };
+  $('#mResume').onclick = () => send({ cmd: 'resume' });
+  $('#mNew').onclick = () => send({ cmd: 'new' });
+  $('#mExit').onclick = () => { if (confirm('¿Salir de esta partida y volver a la preparación?')) send({ cmd: 'new' }); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !(conn && conn.open)) retry(); });
   paint(); connect();
 
@@ -720,7 +787,7 @@ function buildSetup() {
   const sv = store.get('rosco.game');
   $('#btnResume').classList.toggle('hidden', !validGame(sv));
 }
-function save() { store.set('rosco.cfg', cfg); }
+function save() { store.set('rosco.cfg', cfg); pushMod(); }
 $('#optAuto').onchange = e => { cfg.auto = e.target.checked; save(); };
 $('#optSound').onchange = e => { cfg.sound = e.target.checked; save(); };
 $('#optDef').onchange = e => { cfg.showDef = e.target.checked; save(); };
@@ -1032,7 +1099,11 @@ const mods = new Set(); // conexiones de mandos enlazados
 let modKey = store.get('rosco.modkey');
 if (typeof modKey !== 'string' || modKey.length < 8) { modKey = Math.random().toString(36).slice(2, 12); store.set('rosco.modkey', modKey); }
 function modState() {
-  if (!G || $('#game').classList.contains('hidden')) return { phase: 'setup' };
+  if (!G || $('#game').classList.contains('hidden')) return {
+    phase: 'setup', roscos: ROSCOS.map(r => ({ id: r.id, label: roscoLabel(r) })),
+    teams: cfg.teams.map(t => ({ name: t.name, rosco: t.rosco || '', n: t.letters.length, secs: t.secs })),
+    opts: { showDef: cfg.showDef, tts: cfg.tts, auto: cfg.auto }, resume: validGame(store.get('rosco.game'))
+  };
   const tm = G.teams[G.active], q = item(G.active, tm.cur), r = tm.rosco && roscoById(tm.rosco);
   const live = G.phase === 'game' && !done(tm);
   return {
@@ -1051,8 +1122,27 @@ function pushMod(force) {
 }
 setInterval(() => pushMod(true), 3000); // latido: el mando sabe que la pantalla sigue ahí
 function modCmd(d) {
-  if (!d || !G || $('#game').classList.contains('hidden')) return;
-  const c = d.cmd;
+  if (!d) return;
+  const c = d.cmd, inSetup = !G || $('#game').classList.contains('hidden');
+  // gestión de la partida desde el mando
+  if (c === 'new') { toSetup(); return; }
+  if (c === 'opt') {
+    if (['showDef', 'tts', 'auto'].includes(d.k)) { cfg[d.k] = !!d.v; save(); if (inSetup) buildSetup(); else render(); }
+    return;
+  }
+  if (inSetup) {
+    if (c === 'cfg' && (d.t === 0 || d.t === 1)) {
+      const tm = cfg.teams[d.t];
+      if (typeof d.name === 'string') tm.name = d.name.slice(0, 22);
+      if (typeof d.rosco === 'string') setRosco(tm, d.rosco);
+      if (typeof d.secs === 'number' && d.secs > 0) tm.secs = Math.min(3599, Math.max(5, Math.round(d.secs)));
+      save(); buildSetup();
+    }
+    else if (c === 'start' && !$('#btnStart').disabled) $('#btnStart').click();
+    else if (c === 'resume' && !$('#btnResume').classList.contains('hidden')) $('#btnResume').click();
+    pushMod(true);
+    return;
+  }
   if (c === 'ok' || c === 'fail' || c === 'pass') act(c);
   else if (c === 'toggle') playBtn(G.active);
   else if (c === 'undo') undo();
