@@ -3,4 +3,5 @@
 *.doc
 *.pdf
 ~$*
+roscos_extra.json
 __pycache__/

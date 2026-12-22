@@ -44,8 +44,23 @@ def leer(docx):
     return roscos
 
 
-def main():
-    docx = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob(os.path.join(AQUI, '*.docx')))[0]
+def extras():
+    """Roscos escritos aparte, en roscos_extra.json (mismo formato que el paquete)."""
+    ruta = os.path.join(AQUI, 'roscos_extra.json')
+    if not os.path.exists(ruta):
+        return []
+    out = []
+    for r in json.load(open(ruta, encoding='utf-8')):
+        if len(r['items']) != MAX:
+            print('  AVISO: %s · %s tiene %d letras (hacen falta %d) y NO se incluye' % (r['lvl'], r['name'], len(r['items']), MAX))
+            continue
+        out.append(r)
+    return out
+
+
+def todos(docx=None, avisos=True):
+    """Todos los roscos, en el orden y con los identificadores que usa la web."""
+    docx = docx or sorted(glob.glob(os.path.join(AQUI, '*.docx')))[0]
     pack = []
     for titulo, filas in leer(docx):
         cursos = re.findall(r'\d', titulo.split('·')[0])
@@ -63,7 +78,13 @@ def main():
             continue
         ident = ''.join(cursos) + '-' + re.sub(r'\D', '', nombre)
         pack.append({'id': ident, 'lvl': nivel, 'name': nombre, 'items': filas})
-        print('  %s · %s: %s' % (nivel, nombre, ' '.join(f['l'] for f in filas)))
+    return pack + extras()
+
+
+def main():
+    pack = todos(sys.argv[1] if len(sys.argv) > 1 else None)
+    for r in pack:
+        print('  %s · %s: %s' % (r['lvl'], r['name'], ' '.join(f['l'] for f in r['items'])))
     crudo = json.dumps(pack, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     b64 = base64.b64encode(bytes(b ^ CLAVE[i % len(CLAVE)] for i, b in enumerate(crudo))).decode('ascii')
     ruta = os.path.join(AQUI, 'index.html')

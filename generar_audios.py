@@ -22,19 +22,7 @@ DEST = os.path.join(AQUI, 'audio')
 
 def roscos(docx):
     """Mismos identificadores, recortes y orden que el paquete de la web."""
-    out = []
-    for titulo, filas in emp.leer(docx):
-        cursos = re.findall(r'\d', titulo.split('·')[0])
-        nivel = '–'.join(c + '.º' for c in cursos) + ' ESO'
-        m = re.search(r'Rosco\s*\d+', titulo)
-        nombre = m.group(0) if m else 'Rosco'
-        for letra in emp.QUITAR.get((nivel, nombre), []):
-            filas = [f for f in filas if f['l'] != letra]
-        filas = filas[:emp.MAX]
-        if len(filas) < emp.MAX:
-            continue
-        out.append((''.join(cursos) + '-' + re.sub(r'\D', '', nombre), filas))
-    return out
+    return [(r['id'], r['items']) for r in emp.todos(docx)]
 
 
 def para_leer(texto):
@@ -47,7 +35,7 @@ def para_leer(texto):
 
 
 async def main():
-    docx = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob(os.path.join(AQUI, '*.docx')))[0]
+    docx = sys.argv[1] if len(sys.argv) > 1 else None
     os.makedirs(DEST, exist_ok=True)
     indice_ruta = os.path.join(DEST, 'indice.json')
     indice = json.load(open(indice_ruta, encoding='utf-8')) if os.path.exists(indice_ruta) else {}
